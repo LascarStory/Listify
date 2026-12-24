@@ -4,6 +4,10 @@ import { ITEM_KINDS, MAX_ITEM_TEXT } from "@/domain/checklist";
 import { CURRENCIES } from "@/domain/money";
 import { MAX_AMOUNT, MAX_WEIGHT } from "@/domain/split";
 
+// Zod speeds up validation by generating code, and tests for that with `new Function`.
+// The content security policy forbids it, so skip the attempt (and the browser's violation report).
+z.config({ jitless: true });
+
 /**
  * Every change to a trip is one of these commands. The browser applies a
  * command to its own copy at once, queues it, and sends it to the server,

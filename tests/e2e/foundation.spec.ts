@@ -148,6 +148,15 @@ test("the app follows the browser language and remembers a choice", async ({ bro
 
 test("pages run under a strict content security policy without violations", async ({ page }) => {
   const errors: string[] = [];
+  // Browsers differ in what they print, so also listen for the violation event itself.
+  await page.exposeFunction("reportViolation", (detail: string) => errors.push(detail));
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      void (
+        window as unknown as { reportViolation: (detail: string) => Promise<void> }
+      ).reportViolation(`${event.violatedDirective} blocked ${event.blockedURI}`);
+    });
+  });
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
