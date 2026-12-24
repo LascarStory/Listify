@@ -19,7 +19,7 @@ describe("can", () => {
     },
   );
 
-  it.each<Action>(["item.add", "expense.add"])("lets any member %s", (action) => {
+  it.each<Action>(["item.add", "item.update", "expense.add"])("lets any member %s", (action) => {
     expect(can(member, action)).toBe(true);
   });
 

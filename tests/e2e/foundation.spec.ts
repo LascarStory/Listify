@@ -1,39 +1,149 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const pages = [
+import {
+  addExpense,
+  addItem,
+  createTrip,
+  expectAccessible,
+  expectNoSidewaysScroll,
+  inviteLink,
+  joinAsGuest,
+  openTab,
+  signUp,
+} from "./helpers";
+
+const publicPages = [
   { name: "home", path: "/", heading: "여행 준비부터 정산까지, 링크 하나로" },
+  { name: "log in", path: "/login", heading: "로그인" },
+  { name: "sign up", path: "/signup", heading: "계정 만들기" },
   { name: "not found", path: "/no-such-page", heading: "페이지를 찾을 수 없습니다" },
 ];
 
-for (const { name, path, heading } of pages) {
+for (const { name, path, heading } of publicPages) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`${name} page is accessible in ${colorScheme} mode`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze();
-      expect(violations).toEqual([]);
+      await expectAccessible(page);
     });
   }
 
   test(`${name} page fits a 320px wide screen`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(path);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBe(0);
+    await expectNoSidewaysScroll(page);
   });
 }
 
-test("a visitor can return home from a missing page", async ({ page }) => {
-  await page.goto("/no-such-page");
-  await page.getByRole("link", { name: "처음으로" }).click();
-  await expect(page).toHaveURL("/");
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`every trip screen is accessible in ${colorScheme} mode`, async ({ page, browser }) => {
+    await page.emulateMedia({ colorScheme });
+    await signUp(page, "민지");
+    await expectAccessible(page);
+
+    await createTrip(page, "접근성 점검 여행");
+    await addItem(page, "여권");
+    const guest = await joinAsGuest(browser, await inviteLink(page), "준호");
+    await guest.emulateMedia({ colorScheme });
+    await addExpense(page, "숙소", "100000");
+    await openTab(guest, "정산");
+    await guest.getByRole("button", { name: "보냈어요" }).click();
+    await expect(guest.getByText("확인 대기")).toBeVisible();
+    await expectAccessible(guest);
+
+    for (const tab of ["준비물", "비용", "정산", "모임"] as const) {
+      await openTab(page, tab);
+      await expectAccessible(page);
+    }
+
+    await openTab(page, "비용");
+    await page.getByRole("button", { name: "비용 추가" }).click();
+    await page.getByRole("dialog").getByText("금액 지정").click();
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+
+    await openTab(page, "준비물");
+    await page.getByRole("button", { name: "여권 수정" }).click();
+    await page.getByRole("dialog").getByText("한 명만").click();
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "여러 개 한 번에 추가" }).click();
+    await page.getByLabel("목록 붙여넣기").fill("- 수영복");
+    await expectAccessible(page);
+  });
+}
+
+test("trip screens fit a 320px wide screen", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await signUp(page, "민지");
+  await expectNoSidewaysScroll(page);
+  await createTrip(page, "이름이 아주 긴 겨울 제주도 가족 여행 2박 3일");
+  await addItem(page, "아주 긴 준비물 이름은 줄이 바뀌어도 화면 밖으로 나가지 않아야 합니다");
+  await joinAsGuest(browser, await inviteLink(page), "닉네임이스무글자까지가능합니다요요요");
+  await addExpense(page, "숙소와 렌터카와 저녁 식사를 한 번에 결제한 금액", "1234567");
+
+  for (const tab of ["준비물", "비용", "정산", "모임"] as const) {
+    await openTab(page, tab);
+    await expectNoSidewaysScroll(page);
+  }
+});
+
+test("tabs and dialogs work from the keyboard", async ({ page }) => {
+  await signUp(page, "민지");
+  await createTrip(page, "키보드");
+
+  await page.getByRole("tab", { name: "준비물" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "비용" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "비용 추가" })).toBeVisible();
+  await page.keyboard.press("End");
+  await expect(page.getByRole("tab", { name: "모임" })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "준비물" })).toBeFocused();
+
+  await openTab(page, "비용");
+  const opener = page.getByRole("button", { name: "비용 추가" });
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "비용 추가" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test("the app follows the browser language and remembers a choice", async ({ browser }) => {
+  const page = await (await browser.newContext({ locale: "en-US" })).newPage();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "From packing to settling up, with one link",
+  );
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expectAccessible(page);
+
+  await page.goto("/signup");
+  await page.getByLabel("Name").fill("Sam");
+  await page.getByLabel("Email").fill(`${Date.now()}-${Math.random()}@example.com`);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Trip name").fill("Lisbon");
+  await page.getByLabel("Currency").selectOption("EUR");
+  await page.getByRole("button", { name: "Create trip" }).click();
+
+  await page.getByRole("tab", { name: "Expenses" }).click();
+  await page.getByRole("button", { name: "Add expense" }).click();
+  await page.getByLabel("What for").fill("Tram tickets");
+  await page.getByLabel("Amount (EUR)").fill("12.50");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("€12.50").first()).toBeVisible();
+  await expect(page.getByText("split with 1 person")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Group" }).click();
+  await page.getByLabel("Language").selectOption("ko");
+  await expect(page.getByRole("tab", { name: "모임" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "모임" })).toBeVisible();
 });
 
 test("pages run under a strict content security policy without violations", async ({ page }) => {
@@ -47,6 +157,14 @@ test("pages run under a strict content security policy without violations", asyn
   const policy = response?.headers()["content-security-policy"] ?? "";
   expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
   expect(policy).not.toContain("unsafe-");
+
+  // The trip screen is the one with real client code, live updates and dialogs.
+  await signUp(page, "민지");
+  await createTrip(page, "보안 정책");
+  await addItem(page, "여권");
+  await addExpense(page, "숙소", "50000");
+  await openTab(page, "모임");
+  await expect(page.getByLabel("초대 링크")).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -36,7 +36,7 @@ const RULES: Record<Action, Rule> = {
   "member.rename": "involved",
   "member.remove": "owner",
   "item.add": "anyone",
-  "item.update": "creator",
+  "item.update": "anyone",
   "item.delete": "creator",
   "expense.add": "anyone",
   "expense.update": "creator",

@@ -12,7 +12,11 @@ describe("itemProgress", () => {
 
   it("needs one member for a 'one' item", () => {
     expect(itemProgress("one", [], members)).toEqual({ done: 0, needed: 1, complete: false });
-    expect(itemProgress("one", ["b", "c"], members)).toEqual({ done: 1, needed: 1, complete: true });
+    expect(itemProgress("one", ["b", "c"], members)).toEqual({
+      done: 1,
+      needed: 1,
+      complete: true,
+    });
   });
 
   it("ignores checks from people who left and repeated checks", () => {

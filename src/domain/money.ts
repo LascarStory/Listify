@@ -32,3 +32,23 @@ export function formatMoney({ amount, currency }: Money, locale: string): string
     maximumFractionDigits: digits,
   }).format(amount / 10 ** digits);
 }
+
+/**
+ * Reads what a person typed ("12,000", "12.5") as minor units.
+ * Returns null for anything that is not a positive amount the currency can hold.
+ */
+export function parseAmount(text: string, currency: Currency): number | null {
+  const digits = FRACTION_DIGITS[currency];
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(text.replace(/[,\s]/g, ""));
+  if (!match) return null;
+  const fraction = match[2] ?? "";
+  if (fraction.length > digits) return null;
+  const amount = Number(match[1]! + fraction.padEnd(digits, "0"));
+  return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
+}
+
+/** The inverse of parseAmount, for pre-filling an input: 1250 USD -> "12.50". */
+export function amountToInput(amount: number, currency: Currency): string {
+  const digits = FRACTION_DIGITS[currency];
+  return (amount / 10 ** digits).toFixed(digits);
+}

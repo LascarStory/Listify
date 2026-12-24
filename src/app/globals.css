@@ -15,6 +15,7 @@
   --accent: light-dark(#b23a0c, #ff9d6c);
   --accent-solid: light-dark(#f26b2c, #ff8a4f);
   --on-accent: light-dark(#0f2f31, #0c1f20);
+  --danger: light-dark(#b3261e, #ffb4ab);
 }
 
 @theme inline {
@@ -27,6 +28,7 @@
   --color-accent: var(--accent);
   --color-accent-solid: var(--accent-solid);
   --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
 }
 
 @layer base {

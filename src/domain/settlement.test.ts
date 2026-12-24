@@ -112,7 +112,10 @@ describe("minimalTransfers", () => {
   });
 
   it("asks each person for exactly what they owe after an uneven split", () => {
-    const balances = computeBalances([expense(10000, "a", ["a", "b", "c", "d", "e", "f", "g"])], []);
+    const balances = computeBalances(
+      [expense(10000, "a", ["a", "b", "c", "d", "e", "f", "g"])],
+      [],
+    );
     const transfers = minimalTransfers(balances);
     expect(transfers.map((t) => t.amount).sort()).toEqual([1428, 1428, 1428, 1429, 1429, 1429]);
     for (const transfer of transfers) {
