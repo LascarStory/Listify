@@ -1,0 +1,34 @@
+/**
+ * Money is an integer count of a currency's smallest unit (1 KRW, 1 US cent).
+ * Fractions never enter the domain, so sums are always exact.
+ */
+export const CURRENCIES = ["KRW", "USD", "JPY", "EUR"] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
+export type Money = Readonly<{ amount: number; currency: Currency }>;
+
+const FRACTION_DIGITS: Record<Currency, number> = { KRW: 0, USD: 2, JPY: 0, EUR: 2 };
+
+export function money(amount: number, currency: Currency): Money {
+  if (!Number.isSafeInteger(amount)) {
+    throw new RangeError("Money amount must be a safe integer in minor units");
+  }
+  return { amount, currency };
+}
+
+export function addMoney(a: Money, b: Money): Money {
+  if (a.currency !== b.currency) {
+    throw new TypeError(`Cannot add ${b.currency} to ${a.currency}`);
+  }
+  return money(a.amount + b.amount, a.currency);
+}
+
+export function formatMoney({ amount, currency }: Money, locale: string): string {
+  const digits = FRACTION_DIGITS[currency];
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount / 10 ** digits);
+}

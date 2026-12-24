@@ -1,27 +1,45 @@
 @import "tailwindcss";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
+/*
+ * Design tokens. Components use these names only, never raw colors.
+ * Each pair is (light, dark); text pairs meet WCAG AA on canvas and surface.
+ */
 :root {
-  color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+  --canvas: light-dark(#e6f0ee, #0c1f20);
+  --surface: light-dark(#ffffff, #142c2d);
+  --ink: light-dark(#0f2f31, #e8f3f1);
+  --ink-muted: light-dark(#476163, #a3bcba);
+  --line: light-dark(#c9dad7, #2a4748);
+  --accent: light-dark(#b23a0c, #ff9d6c);
+  --accent-solid: light-dark(#f26b2c, #ff8a4f);
+  --on-accent: light-dark(#0f2f31, #0c1f20);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Pretendard Variable", system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-solid: var(--accent-solid);
+  --color-on-accent: var(--on-accent);
 }
 
-body {
-  background-color: var(--background);
-  background-image: radial-gradient(
-    1100px 550px at 50% -12%,
-    rgba(79, 70, 229, 0.12),
-    transparent 60%
-  );
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    /* Keep Korean words whole when lines wrap. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
 }
