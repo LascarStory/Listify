@@ -13,7 +13,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: true,
-  headers: () => Promise.resolve([{ source: "/:path*", headers: securityHeaders }]),
+  // The container image is built as a small self-contained server (see Dockerfile).
+  ...(process.env.BUILD_STANDALONE === "1" ? { output: "standalone" as const } : {}),
+  headers: () =>
+    Promise.resolve([
+      { source: "/:path*", headers: securityHeaders },
+      // Browsers must always check for a newer worker.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+    ]),
 };
 
 export default createNextIntlPlugin()(nextConfig);

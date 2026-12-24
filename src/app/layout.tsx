@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { OfflineSupport } from "@/ui/offline-support";
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Meta");
   return { title: t("title"), description: t("description") };
@@ -25,6 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={await getLocale()}>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <OfflineSupport />
       </body>
     </html>
   );

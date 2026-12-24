@@ -112,7 +112,7 @@ test("pasting a list adds dated items in one go", async ({ page }) => {
   await expect(page.getByRole("checkbox", { name: "수영복" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /1월 4일/ })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "회 먹기" })).toHaveCount(0);
-  await expect(page.getByText("2개 중 0개 완료")).toBeVisible();
+  await expect(page.getByText("모두 끝난 항목 0/2개")).toBeVisible();
 });
 
 test("a shared task is done once one person does it", async ({ page, browser }) => {
@@ -131,5 +131,5 @@ test("a shared task is done once one person does it", async ({ page, browser }) 
   await page.getByRole("checkbox", { name: "렌터카 예약" }).check();
   await expect(guest.getByText("민지 완료")).toBeVisible();
   await expect(guest.getByRole("checkbox", { name: "렌터카 예약" })).toBeDisabled();
-  await expect(guest.getByText("1개 중 1개 완료")).toBeVisible();
+  await expect(guest.getByText("모두 끝난 항목 1/1개")).toBeVisible();
 });

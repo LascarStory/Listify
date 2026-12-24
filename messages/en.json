@@ -140,7 +140,7 @@
     }
   },
   "Checklist": {
-    "progress": "{done} of {total} done",
+    "progress": "{done} of {total} finished by everyone",
     "empty": "Nothing here yet. Add your first item below.",
     "noDate": "No date",
     "addLabel": "New item",
@@ -208,7 +208,7 @@
     }
   },
   "Settle": {
-    "transfersTitle": "Who pays whom",
+    "transfersTitle": "Transfers left",
     "noExpenses": "Add expenses and this will show who pays whom, and how much.",
     "allSettled": "Everyone is settled up.",
     "transfer": "{from} → {to}",
@@ -271,10 +271,6 @@
     "payment_record": "{name} recorded a payment of {subject}",
     "payment_confirm": "{name} confirmed receiving {subject}",
     "payment_delete": "{name} removed a payment record of {subject}"
-  },
-  "Offline": {
-    "title": "You are not connected to the internet",
-    "description": "Reload this page once you are back online. Changes that were not saved stay on this device and are sent when you reconnect."
   },
   "NotFound": {
     "title": "Page not found",

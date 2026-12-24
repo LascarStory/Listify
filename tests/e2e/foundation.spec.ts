@@ -174,3 +174,29 @@ test("responses carry security headers", async ({ request }) => {
   expect(headers["referrer-policy"]).toBe("same-origin");
   expect(headers["x-powered-by"]).toBeUndefined();
 });
+
+test("opening a page while offline explains what happened", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== "chromium",
+    "Playwright can only take Chromium offline behind a worker",
+  );
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  // The worker takes over pages that were already open as it activates.
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+
+  await context.setOffline(true);
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "인터넷에 연결되어 있지 않습니다",
+  );
+  await expectAccessible(page);
+
+  await context.setOffline(false);
+  await page.getByRole("link", { name: "다시 시도" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("로그인");
+});

@@ -10,6 +10,10 @@ describe("buildContentSecurityPolicy", () => {
     expect(policy).not.toContain("unsafe-");
   });
 
+  it("lets the offline worker load from this site only", () => {
+    expect(buildContentSecurityPolicy("abc", false)).toContain("worker-src 'self';");
+  });
+
   it("allows what hot reloading needs in development", () => {
     const policy = buildContentSecurityPolicy("abc", true);
     expect(policy).toContain("'unsafe-eval'");

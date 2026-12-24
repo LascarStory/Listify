@@ -10,6 +10,8 @@ export function buildContentSecurityPolicy(nonce: string, isDevelopment: boolean
     ],
     // The dev server injects styles without a nonce for hot reloading.
     "style-src": ["'self'", isDevelopment ? "'unsafe-inline'" : `'nonce-${nonce}'`],
+    // Without this, workers fall back to script-src, where 'strict-dynamic' rules out 'self'.
+    "worker-src": ["'self'"],
     "img-src": ["'self'", "blob:", "data:"],
     "font-src": ["'self'"],
     "object-src": ["'none'"],

@@ -140,7 +140,7 @@
     }
   },
   "Checklist": {
-    "progress": "{total}개 중 {done}개 완료",
+    "progress": "모두 끝난 항목 {done}/{total}개",
     "empty": "아직 준비물이 없습니다. 아래에서 첫 항목을 추가해 보세요.",
     "noDate": "날짜 미정",
     "addLabel": "새 항목",
@@ -208,7 +208,7 @@
     }
   },
   "Settle": {
-    "transfersTitle": "보낼 돈",
+    "transfersTitle": "남은 송금",
     "noExpenses": "비용을 등록하면 누가 누구에게 얼마를 보낼지 여기에 나옵니다.",
     "allSettled": "모두 정산했습니다.",
     "transfer": "{from} → {to}",
@@ -271,10 +271,6 @@
     "payment_record": "{name} 님이 {subject} 송금을 기록했습니다",
     "payment_confirm": "{name} 님이 {subject} 수령을 확인했습니다",
     "payment_delete": "{name} 님이 {subject} 송금 기록을 취소했습니다"
-  },
-  "Offline": {
-    "title": "인터넷에 연결되어 있지 않습니다",
-    "description": "연결되면 이 화면을 다시 불러와 주세요. 저장하지 못한 변경은 이 기기에 남아 있다가 연결되면 전송됩니다."
   },
   "NotFound": {
     "title": "페이지를 찾을 수 없습니다",

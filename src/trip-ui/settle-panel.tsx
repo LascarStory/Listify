@@ -94,13 +94,15 @@ export function SettlePanel() {
                 key={payment.id}
                 className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3"
               >
-                <p className="min-w-0 flex-1">
+                <p className="min-w-0 basis-full sm:flex-1 sm:basis-0">
                   <span className="block">
                     {t("transfer", { from: nameOf(payment.fromId), to: nameOf(payment.toId) })}
-                    {" · "}
-                    <strong className="tabular-nums">{formatAmount(payment.amount)}</strong>
                   </span>
-                  <span className="text-sm text-ink-muted">{t(payment.status)}</span>
+                  <strong className="tabular-nums">{formatAmount(payment.amount)}</strong>
+                  <span className="text-sm text-ink-muted">
+                    {" · "}
+                    {t(payment.status)}
+                  </span>
                 </p>
                 {payment.status === "sent" &&
                   allowed("payment.confirm", { memberIds: [payment.toId] }) && (
