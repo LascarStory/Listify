@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { currentUser, type SessionUser } from "@/server/auth";
+import { env } from "@/server/env";
 import { listTrips } from "@/server/trips";
 import { buttonClass } from "@/ui/button";
 import { SiteHeader } from "@/ui/site-header";
@@ -18,6 +19,7 @@ export default async function HomePage() {
 
 async function Landing() {
   const t = await getTranslations("Home");
+  const signupOpen = env().SIGNUP === "open";
   return (
     <>
       <SiteHeader>
@@ -33,9 +35,11 @@ async function Landing() {
           <p className="mt-5 max-w-md text-lg leading-relaxed text-pretty text-ink-muted">
             {t("intro")}
           </p>
-          <Link href="/signup" className={buttonClass("primary", "mt-8 min-h-12 px-6")}>
-            {t("start")}
-          </Link>
+          {signupOpen && (
+            <Link href="/signup" className={buttonClass("primary", "mt-8 min-h-12 px-6")}>
+              {t("start")}
+            </Link>
+          )}
         </div>
         <TripExample />
       </main>

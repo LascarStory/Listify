@@ -8,7 +8,13 @@ import { signInAction, signUpAction } from "@/app/actions";
 import { Field, FieldError } from "@/ui/field";
 import { SubmitButton } from "@/ui/submit-button";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+type Props = {
+  mode: "login" | "signup";
+  /** False when the server no longer accepts new accounts. */
+  signupOpen?: boolean;
+};
+
+export function AuthForm({ mode, signupOpen = true }: Props) {
   const t = useTranslations("Auth");
   const signup = mode === "signup";
   const [state, action] = useActionState(signup ? signUpAction : signInAction, { error: null });
@@ -45,11 +51,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <SubmitButton className="w-full">{t(signup ? "signup" : "login")}</SubmitButton>
       </form>
 
-      <p className="mt-6">
-        <Link href={signup ? "/login" : "/signup"} className="font-semibold text-accent underline">
-          {t(signup ? "toLogin" : "toSignup")}
-        </Link>
-      </p>
+      {(signup || signupOpen) && (
+        <p className="mt-6">
+          <Link
+            href={signup ? "/login" : "/signup"}
+            className="font-semibold text-accent underline"
+          >
+            {t(signup ? "toLogin" : "toSignup")}
+          </Link>
+        </p>
+      )}
     </main>
   );
 }
