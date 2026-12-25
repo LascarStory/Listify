@@ -72,6 +72,8 @@ export async function listGuestTrips() {
   const secrets = (await cookies())
     .getAll()
     .filter((cookie) => cookie.name.startsWith(COOKIE_PREFIX))
+    // A browser holds a handful of these; the cap keeps a forged cookie jar cheap.
+    .slice(0, 50)
     .map((cookie) => hashToken(cookie.value));
   if (secrets.length === 0) return [];
   return db()

@@ -19,12 +19,15 @@ services:
       CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-x-forwarded-for}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
-      - "${LISTIFY_PORT:-3000}:3000"
+      - "${LISTIFY_BIND:-0.0.0.0}:${LISTIFY_PORT:-3000}:3000"
     read_only: true
     tmpfs:
       - /tmp
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # A runaway or abused app cannot take the whole machine down with it.
+    mem_limit: 768m
+    pids_limit: 256
     # Live updates are kept in this one process: do not run a second copy.
     deploy:
       replicas: 1
@@ -36,6 +39,8 @@ services:
       POSTGRES_USER: listify
       POSTGRES_DB: listify
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
     volumes:
       - ${DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
     healthcheck:
@@ -62,6 +67,8 @@ services:
       - ${DATA_DIR:-./data}/backups:/backups
       - ./backup.sh:/backup.sh:ro
     entrypoint: ["/bin/sh", "/backup.sh"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
 
   # Optional: reach the app from the internet without opening a port on the router.
   # Start with: docker compose --profile tunnel up -d

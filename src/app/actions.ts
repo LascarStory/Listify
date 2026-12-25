@@ -107,7 +107,11 @@ export async function signInAction(
   try {
     await auth().api.signInEmail({ body: input.data, headers: await headers() });
   } catch (error) {
-    return { ...authError(error), values };
+    const failure = authError(error);
+    // For whoever runs the server: repeated lines from one address are a guessing attempt.
+    // The email is left out so that logs hold no personal data.
+    console.warn(`login failed from ${await clientKey()}`);
+    return { ...failure, values };
   }
   redirect(returnPath(form));
 }

@@ -87,6 +87,24 @@ NAS에 이미 HTTPS 리버스 프록시(Synology 로그인 포털, Nginx Proxy M
 - 응답 버퍼링을 끄거나 그대로 두세요. 앱이 `X-Accel-Buffering: no`를 보내므로 nginx 계열은 따로 설정하지 않아도 됩니다.
 - 대기 시간 제한이 60초보다 짧으면 실시간 갱신이 자주 끊겼다 붙습니다. 끊겨도 자동으로 다시 연결하고 놓친 변경을 받아옵니다.
 
+### 방법 C. Tailscale Funnel
+
+NAS에 Tailscale이 있고 도메인이 없을 때 씁니다. `https://NAS이름.테일넷이름.ts.net` 주소가 생기고 Tailscale이 없는 사람도 열 수 있습니다.
+
+1. Tailscale 관리 화면에서 MagicDNS와 HTTPS 인증서를 켭니다.
+2. `.env`에 `APP_URL=https://NAS이름.테일넷이름.ts.net`, `LISTIFY_BIND=127.0.0.1`을 적고 `docker compose up -d`를 다시 실행합니다. `CLIENT_IP_HEADER`는 기본값(`x-forwarded-for`) 그대로 둡니다.
+3. NAS에서 `sudo tailscale funnel --bg 3000`을 실행하고, 처음이면 화면에 나오는 링크에서 Funnel을 승인합니다.
+
+끄려면 `sudo tailscale funnel --https=443 off`를 실행합니다. `funnel reset`은 이 NAS의 다른 Funnel 주소까지 끕니다. Tailscale 안에서만 쓰려면 `funnel` 대신 `serve`를 씁니다.
+
+### 인터넷에 공개한 뒤
+
+- 계정을 만든 뒤 `SIGNUP=closed`로 바꿉니다. 초대 링크로 가입 없이 참여하는 것은 계속 됩니다.
+- `LISTIFY_BIND=127.0.0.1`로 두면 터널이나 프록시를 거치지 않고는 앱에 닿을 수 없습니다. 접속자 IP 헤더를 꾸며 요청 제한을 피하는 것도 막습니다.
+- 계정 비밀번호는 다른 곳에서 쓰지 않는 긴 것으로 정합니다. 같은 계정으로 15분에 20번, 같은 주소에서 1분에 10번을 넘는 로그인 시도는 거절되고, 실패한 시도는 `docker compose logs app`에 `login failed from 주소`로 남습니다.
+- 초대 링크는 가진 사람 누구나 참여할 수 있으므로 비밀번호처럼 다룹니다. 잘못 퍼졌으면 모임 탭에서 링크를 새로 만들고, 모르는 참여자는 제외합니다.
+- Tailscale, DSM, Docker 이미지를 최신으로 유지합니다. 앱 컨테이너는 관리자 권한 없이 읽기 전용으로 실행되고 NAS의 다른 폴더를 볼 수 없지만, 그것이 업데이트를 대신하지는 않습니다.
+
 ## 앱으로 설치하기
 
 `https` 주소로 열면 휴대폰 홈 화면이나 컴퓨터에 앱으로 설치할 수 있습니다. 첫 화면 아래나 모임 탭의 "앱으로 설치"를 누르세요. 브라우저는 `http://NAS주소:3000` 같은 `http` 주소에서는 설치를 허용하지 않습니다.
