@@ -139,8 +139,10 @@ test("when the login ends, the trip asks to log in again and comes back", async 
 }) => {
   const email = await signUp(page, "민지");
   await createTrip(page, "로그인 만료");
-  await context.clearCookies();
+  // Typed first: once the cookies are gone, any background refresh may show the
+  // "log in again" screen, and the form with it would be gone.
   await page.getByLabel("새 항목").fill("남아야 하는 항목");
+  await context.clearCookies();
   await page.getByRole("button", { name: "추가", exact: true }).click();
   await expect(page.getByRole("heading", { name: "다시 로그인해 주세요" })).toBeVisible();
 
