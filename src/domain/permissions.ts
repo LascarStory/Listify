@@ -13,6 +13,9 @@ export type Action =
   | "item.add"
   | "item.update"
   | "item.delete"
+  | "plan.add"
+  | "plan.update"
+  | "plan.delete"
   | "expense.add"
   | "expense.update"
   | "expense.delete"
@@ -34,10 +37,14 @@ const RULES: Record<Action, Rule> = {
   "trip.delete": "owner",
   "link.rotate": "owner",
   "member.rename": "involved",
-  "member.remove": "owner",
+  // Naming yourself means leaving. The owner cannot leave; the server checks that.
+  "member.remove": "involved",
   "item.add": "anyone",
   "item.update": "anyone",
   "item.delete": "creator",
+  "plan.add": "anyone",
+  "plan.update": "anyone",
+  "plan.delete": "creator",
   "expense.add": "anyone",
   "expense.update": "creator",
   "expense.delete": "creator",
@@ -60,4 +67,14 @@ export function can(actor: Actor, action: Action, subject: Subject = {}): boolea
     case "involved":
       return involved;
   }
+}
+
+/**
+ * Whether a payment counts as confirmed the moment it is recorded. The receiver
+ * knows it arrived. The owner may settle on behalf of others, but saying "I sent
+ * it" about their own money still needs the receiver's word.
+ */
+export function confirmsOnRecord(actor: Actor, payment: { fromId: string; toId: string }): boolean {
+  if (payment.toId === actor.memberId) return true;
+  return actor.role === "owner" && payment.fromId !== actor.memberId;
 }

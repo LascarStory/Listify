@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
+import { localDay } from "@/domain/calendar";
 import { amountToInput, parseAmount } from "@/domain/money";
 import { MAX_WEIGHT, splitAmount, SplitError } from "@/domain/split";
 import { LIMITS, type SplitSpec } from "@/trip/commands";
@@ -13,6 +14,7 @@ import { Dialog, DialogActions } from "@/ui/dialog";
 import { Field, FieldError, inputClass } from "@/ui/field";
 
 import { useTrip } from "./context";
+import { DeleteButton } from "./delete-button";
 
 type Mode = SplitSpec["mode"];
 const MODES: readonly Mode[] = ["equal", "weights", "exact"];
@@ -81,6 +83,7 @@ function ExpenseForm({ expense, onClose }: { expense: Expense | null; onClose: (
     expense ? amountToInput(expense.amount, currency) : "",
   );
   const [payerId, setPayerId] = useState(expense?.payerId ?? view.me.memberId);
+  const [spentOn, setSpentOn] = useState(expense ? (expense.spentOn ?? "") : localDay(new Date()));
   const [mode, setMode] = useState<Mode>(expense?.split.mode ?? "equal");
   const [inputs, setInputs] = useState(() => initialInputs(expense, memberIds, currency));
   const [submitted, setSubmitted] = useState(false);
@@ -133,7 +136,13 @@ function ExpenseForm({ expense, onClose }: { expense: Expense | null; onClose: (
     event.preventDefault();
     setSubmitted(true);
     if (error || amount === null) return;
-    const fields = { label: label.trim(), amount, payerId, split };
+    const fields = {
+      label: label.trim(),
+      amount,
+      payerId,
+      spentOn: spentOn || null,
+      split,
+    };
     dispatch(
       expense
         ? { type: "expense.update", expenseId: expense.id, ...fields }
@@ -162,6 +171,7 @@ function ExpenseForm({ expense, onClose }: { expense: Expense | null; onClose: (
         onChange={(event) => setAmountText(event.target.value)}
         inputMode="decimal"
         autoComplete="off"
+        hint={amount !== null ? formatAmount(amount) : undefined}
         error={submitted && error === "amount" ? t("errors.amount") : null}
       />
       <div>
@@ -182,13 +192,20 @@ function ExpenseForm({ expense, onClose }: { expense: Expense | null; onClose: (
         </select>
       </div>
 
+      <Field
+        label={t("date")}
+        type="date"
+        value={spentOn}
+        onChange={(event) => setSpentOn(event.target.value)}
+      />
+
       <fieldset>
         <legend className="mb-1 text-sm font-semibold">{t("split")}</legend>
         <div className="grid grid-cols-3 gap-2">
           {MODES.map((option) => (
             <label
               key={option}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-2 text-center has-checked:border-2 has-checked:border-accent-solid"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-2 text-center has-checked:border-2 has-checked:border-accent-solid has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
             >
               <input
                 type="radio"
@@ -272,16 +289,14 @@ function ExpenseForm({ expense, onClose }: { expense: Expense | null; onClose: (
             createdBy: expense.createdBy,
             memberIds: [expense.payerId],
           }) && (
-            <Button
-              variant="danger"
-              className="mr-auto"
-              onClick={() => {
+            <DeleteButton
+              title={t("deleteTitle", { label: expense.label })}
+              body={t("deleteBody")}
+              onDelete={() => {
                 dispatch({ type: "expense.delete", expenseId: expense.id });
                 onClose();
               }}
-            >
-              {common("delete")}
-            </Button>
+            />
           )}
         <Button variant="secondary" onClick={onClose}>
           {common("cancel")}

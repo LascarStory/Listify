@@ -33,6 +33,12 @@ export function TripExample() {
           ))}
         </ul>
 
+        <h3 className="mt-5 px-6 font-semibold">{t("plan")}</h3>
+        <p className="mt-2 flex gap-4 px-6 pb-2">
+          <span className="font-semibold tabular-nums">{t("planTime")}</span>
+          {t("planTitle")}
+        </p>
+
         <div className="mt-4 bg-accent-solid px-6 py-5 text-on-accent">
           <h3 className="font-semibold">{t("settlement")}</h3>
           <p className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4">

@@ -14,6 +14,8 @@ function browserStorage(): Storage | null {
   }
 }
 
+const REOPEN_MS = 5_000;
+
 /** Connects a trip to the server for as long as the component is mounted. */
 export function useTripStore(initial: Snapshot) {
   const [store] = useState(
@@ -31,18 +33,41 @@ export function useTripStore(initial: Snapshot) {
   useEffect(() => {
     store.resume();
 
-    const events = new EventSource(`/api/trips/${initial.trip.id}/events`);
-    events.onmessage = (event) => store.noticeVersion(Number(event.data));
-    // After a dropped connection we may have missed a message, so check on every (re)connect.
-    events.onopen = () => void store.refresh();
+    const url = `/api/trips/${initial.trip.id}/events`;
+    let events: EventSource | null = null;
+    let reopen: number | undefined;
+
+    const listen = () => {
+      window.clearTimeout(reopen);
+      if (events || document.visibilityState === "hidden") return;
+      const source = (events = new EventSource(url));
+      source.onmessage = (event) => store.noticeVersion(Number(event.data));
+      // After a dropped connection we may have missed a message, so check on every (re)connect.
+      source.onopen = () => void store.refresh();
+      source.onerror = () => {
+        // Browsers reconnect by themselves, except after an error page such as a proxy's 502.
+        if (source.readyState !== EventSource.CLOSED || store.getState().ended) return;
+        events = null;
+        reopen = window.setTimeout(listen, REOPEN_MS);
+      };
+    };
+    const stop = () => {
+      window.clearTimeout(reopen);
+      events?.close();
+      events = null;
+    };
 
     const wake = () => {
-      if (document.visibilityState === "visible") store.wake();
+      // A hidden tab needs no updates, and browsers allow few open connections per server.
+      if (document.visibilityState === "hidden") return stop();
+      listen();
+      store.wake();
     };
+    listen();
     window.addEventListener("online", wake);
     document.addEventListener("visibilitychange", wake);
     return () => {
-      events.close();
+      stop();
       window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", wake);
     };

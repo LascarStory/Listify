@@ -87,6 +87,12 @@ NAS에 이미 HTTPS 리버스 프록시(Synology 로그인 포털, Nginx Proxy M
 - 응답 버퍼링을 끄거나 그대로 두세요. 앱이 `X-Accel-Buffering: no`를 보내므로 nginx 계열은 따로 설정하지 않아도 됩니다.
 - 대기 시간 제한이 60초보다 짧으면 실시간 갱신이 자주 끊겼다 붙습니다. 끊겨도 자동으로 다시 연결하고 놓친 변경을 받아옵니다.
 
+## 앱으로 설치하기
+
+`https` 주소로 열면 휴대폰 홈 화면이나 컴퓨터에 앱으로 설치할 수 있습니다. 첫 화면 아래나 모임 탭의 "앱으로 설치"를 누르세요. 브라우저는 `http://NAS주소:3000` 같은 `http` 주소에서는 설치를 허용하지 않습니다.
+
+아이폰은 설치한 앱과 Safari의 로그인을 따로 보관하므로, 설치한 뒤 앱에서 한 번 더 로그인하거나 이어 쓰기 링크를 붙여넣어야 합니다.
+
 ## 업데이트
 
 ```bash
@@ -107,6 +113,17 @@ docker compose stop app
 docker compose exec -T db pg_restore --clean --if-exists -U listify -d listify < data/backups/listify-2027-01-05_0300.dump
 docker compose start app
 ```
+
+## 비밀번호를 잊었을 때
+
+Listify는 메일을 보내지 않으므로, NAS를 관리하는 사람이 재설정 링크를 만들어 전달합니다. 링크는 한 시간 안에 한 번만 쓸 수 있습니다.
+
+```bash
+cd /volume1/docker/listify/deploy
+./reset-password.sh someone@example.com
+```
+
+구버전 `docker-compose`만 있는 NAS에서는 `COMPOSE="sudo docker-compose" ./reset-password.sh someone@example.com`으로 실행합니다.
 
 ## 알아 둘 점
 

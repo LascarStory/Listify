@@ -10,12 +10,15 @@ import {
   joinAsGuest,
   openTab,
   signUp,
+  TABS,
 } from "./helpers";
 
 const publicPages = [
   { name: "home", path: "/", heading: "여행 준비부터 정산까지, 링크 하나로" },
   { name: "log in", path: "/login", heading: "로그인" },
   { name: "sign up", path: "/signup", heading: "계정 만들기" },
+  { name: "privacy", path: "/privacy", heading: "저장하는 정보" },
+  { name: "reset password", path: "/reset/some-token", heading: "새 비밀번호 정하기" },
   { name: "not found", path: "/no-such-page", heading: "페이지를 찾을 수 없습니다" },
 ];
 
@@ -52,10 +55,19 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(guest.getByText("확인 대기")).toBeVisible();
     await expectAccessible(guest);
 
-    for (const tab of ["준비물", "비용", "정산", "모임"] as const) {
+    for (const tab of TABS) {
       await openTab(page, tab);
       await expectAccessible(page);
     }
+
+    await openTab(page, "일정");
+    await page.getByRole("button", { name: "일정 추가", exact: true }).click();
+    await expectAccessible(page);
+    await page.getByLabel("무엇을 하나요?").fill("렌터카 인수");
+    await page.getByLabel(/장소/).fill("제주공항");
+    await page.getByRole("button", { name: "저장" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expectAccessible(page);
 
     await openTab(page, "비용");
     await page.getByRole("button", { name: "비용 추가" }).click();
@@ -72,6 +84,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "여러 개 한 번에 추가" }).click();
     await page.getByLabel("목록 붙여넣기").fill("- 수영복");
     await expectAccessible(page);
+
+    await page.goto("/account");
+    await expectAccessible(page);
   });
 }
 
@@ -84,7 +99,7 @@ test("trip screens fit a 320px wide screen", async ({ page, browser }) => {
   await joinAsGuest(browser, await inviteLink(page), "닉네임이스무글자까지가능합니다요요요");
   await addExpense(page, "숙소와 렌터카와 저녁 식사를 한 번에 결제한 금액", "1234567");
 
-  for (const tab of ["준비물", "비용", "정산", "모임"] as const) {
+  for (const tab of TABS) {
     await openTab(page, tab);
     await expectNoSidewaysScroll(page);
   }
@@ -96,8 +111,8 @@ test("tabs and dialogs work from the keyboard", async ({ page }) => {
 
   await page.getByRole("tab", { name: "준비물" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "비용" })).toBeFocused();
-  await expect(page.getByRole("button", { name: "비용 추가" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "일정" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "일정 추가", exact: true })).toBeVisible();
   await page.keyboard.press("End");
   await expect(page.getByRole("tab", { name: "모임" })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowRight");
@@ -125,7 +140,7 @@ test("the app follows the browser language and remembers a choice", async ({ bro
   await page.goto("/signup");
   await page.getByLabel("Name").fill("Sam");
   await page.getByLabel("Email").fill(`${Date.now()}-${Math.random()}@example.com`);
-  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByLabel("Trip name").fill("Lisbon");
   await page.getByLabel("Currency").selectOption("EUR");

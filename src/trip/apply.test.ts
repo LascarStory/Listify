@@ -62,6 +62,7 @@ describe("applyCommand", () => {
       label: "Dinner",
       amount: 10000,
       payerId: IDS.ben,
+      spentOn: "2027-01-03",
       split: { mode: "equal", memberIds: [IDS.ann, IDS.ben, IDS.cho] },
     });
     expect(next.expenses[1]).toMatchObject({ createdBy: IDS.ben, createdAt: NOW });
@@ -76,6 +77,7 @@ describe("applyCommand", () => {
       label: "Dinner",
       amount: 100,
       payerId: IDS.ben,
+      spentOn: "2027-01-03",
       split: { mode: "exact", amounts: [{ memberId: IDS.ben, amount: 1 }] },
     };
     expect(applyCommand(base, bad, NOW)).toBe(base);
@@ -89,6 +91,7 @@ describe("applyCommand", () => {
       label: "Hotel (2 nights)",
       amount: 12000,
       payerId: IDS.ann,
+      spentOn: "2027-01-03",
       split: { mode: "equal", memberIds: [IDS.ann, IDS.ben] },
     });
     expect(next.expenses).toHaveLength(1);
@@ -102,9 +105,25 @@ describe("applyCommand", () => {
       label: "x",
       amount: 1,
       payerId: IDS.ann,
+      spentOn: "2027-01-03",
       split: { mode: "equal", memberIds: [IDS.ann] },
     };
     expect(applyCommand(missing, unknown, NOW)).toBe(missing);
+  });
+
+  it("adds a plan once, edits it, and lets only its creator or the owner delete it", () => {
+    const fields = { date: "2027-01-04", time: null, title: "Hike", place: null, note: "Water" };
+    const add: Command = { type: "plan.add", id: IDS.other, ...fields };
+    const once = asBen(add);
+    expect(once.plans[1]).toEqual({ id: IDS.other, ...fields, createdBy: IDS.ben });
+    expect(applyCommand(once, add, NOW)).toBe(once);
+
+    const edited = asBen({ type: "plan.update", planId: IDS.plan, ...fields });
+    expect(edited.plans).toEqual([{ id: IDS.plan, ...fields, createdBy: IDS.ann }]);
+
+    const remove: Command = { type: "plan.delete", planId: IDS.plan };
+    expect(asBen(remove).plans).toHaveLength(1);
+    expect(asAnn(remove).plans).toHaveLength(0);
   });
 
   it("removes an expense", () => {

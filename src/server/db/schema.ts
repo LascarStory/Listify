@@ -180,6 +180,26 @@ export const itemCheck = pgTable(
   (t) => [primaryKey({ columns: [t.itemId, t.memberId] })],
 );
 
+/** One entry in the trip's schedule. */
+export const plan = pgTable(
+  "plan",
+  {
+    id: uuid("id").primaryKey(),
+    tripId: uuid("trip_id")
+      .notNull()
+      .references(() => trip.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    /** "14:30", local to wherever the trip is. */
+    time: text("time"),
+    title: text("title").notNull(),
+    place: text("place"),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => member.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("plan_trip_idx").on(t.tripId)],
+);
+
 export const expense = pgTable(
   "expense",
   {
@@ -192,6 +212,7 @@ export const expense = pgTable(
     payerId: uuid("payer_id")
       .notNull()
       .references(() => member.id),
+    spentOn: date("spent_on", { mode: "string" }),
     /** How the payer asked to split it. `expense_share` holds the result. */
     split: jsonb("split").$type<SplitSpec>().notNull(),
     createdBy: uuid("created_by").references(() => member.id, { onDelete: "set null" }),

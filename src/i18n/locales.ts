@@ -12,5 +12,6 @@ export function localeFromHeader(header: string | null): Locale {
     const language = part.split(";")[0]!.trim().slice(0, 2).toLowerCase();
     if (isLocale(language)) return language;
   }
-  return DEFAULT_LOCALE;
+  // Someone whose browser asks for neither language is more likely to read English.
+  return header ? "en" : DEFAULT_LOCALE;
 }

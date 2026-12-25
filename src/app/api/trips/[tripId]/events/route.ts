@@ -1,5 +1,5 @@
-import { resolveActor } from "@/server/actor";
-import { rejection } from "@/server/http";
+import { hasIdentity, resolveActor } from "@/server/actor";
+import { rejection, signedOut } from "@/server/http";
 import { subscribe } from "@/server/pubsub";
 import { allow } from "@/server/rate-limit";
 
@@ -16,7 +16,7 @@ export async function GET(
 ) {
   const { tripId } = await params;
   const actor = await resolveActor(tripId);
-  if (!actor) return rejection("forbidden");
+  if (!actor) return (await hasIdentity(tripId)) ? rejection("forbidden") : signedOut();
   if (!allow("eventStream", actor.memberId)) return rejection("rate_limited");
 
   const encoder = new TextEncoder();

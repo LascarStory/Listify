@@ -21,6 +21,7 @@ export type Snapshot = {
   features: { aiDraft: boolean };
   members: Member[];
   items: Item[];
+  plans: Plan[];
   expenses: Expense[];
   payments: Payment[];
   activity: Activity[];
@@ -38,11 +39,22 @@ export type Item = {
   checkedBy: string[];
 };
 
+export type Plan = {
+  id: string;
+  date: string;
+  time: string | null;
+  title: string;
+  place: string | null;
+  note: string | null;
+  createdBy: string | null;
+};
+
 export type Expense = {
   id: string;
   label: string;
   amount: number;
   payerId: string;
+  spentOn: string | null;
   split: SplitSpec;
   shares: { memberId: string; amount: number }[];
   createdBy: string | null;
@@ -60,7 +72,7 @@ export type Payment = {
   createdAt: string;
 };
 
-export type ActivityType = CommandType | "member.join" | "item.add_many";
+export type ActivityType = CommandType | "member.join" | "member.leave" | "item.add_many";
 
 export type Activity = {
   id: string;

@@ -2,6 +2,9 @@
 
 import { useEffect } from "react";
 
+// Loaded with every page so that the browser's offer to install is not missed.
+import "./install-prompt";
+
 /** Installs the small worker that explains what happened when a page cannot load offline. */
 export function OfflineSupport() {
   useEffect(() => {

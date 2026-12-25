@@ -9,6 +9,7 @@ export function Field({
   hint,
   error,
   suffix,
+  trailing,
   className = "",
   ...props
 }: ComponentProps<"input"> & {
@@ -16,6 +17,8 @@ export function Field({
   hint?: ReactNode;
   error?: string | null;
   suffix?: ReactNode;
+  /** A control laid over the end of the input. */
+  trailing?: ReactNode;
 }) {
   const id = useId();
   const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
@@ -28,13 +31,16 @@ export function Field({
         {label}
         {suffix && <span className="font-normal text-ink-muted"> ({suffix})</span>}
       </label>
-      <input
-        id={id}
-        className={inputClass}
-        aria-describedby={described || undefined}
-        aria-invalid={error ? true : undefined}
-        {...props}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          className={`${inputClass} ${trailing ? "pr-20" : ""}`}
+          aria-describedby={described || undefined}
+          aria-invalid={error ? true : undefined}
+          {...props}
+        />
+        {trailing}
+      </div>
       {hint && (
         <p id={`${id}-hint`} className="mt-1 text-sm text-ink-muted">
           {hint}

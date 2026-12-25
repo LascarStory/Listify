@@ -17,7 +17,7 @@ export type TripState = {
   /** False after a request failed to reach the server, until one succeeds. */
   connected: boolean;
   /** Set when this member can no longer see the trip. */
-  ended: "removed" | "deleted" | null;
+  ended: "removed" | "deleted" | "signed_out" | null;
   /** The last change the server refused, until dismissed. */
   rejected: { reason: Rejection; command: Command } | null;
 };
@@ -38,6 +38,10 @@ export type StoreDeps = {
 
 const RETRY_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
 
+/** Enough of a response body to act on. Null when it is not from our server, e.g. a proxy's page. */
+type Answer = { version?: number; deleted?: boolean; error?: unknown } | null;
+const readAnswer = (response: Response) => response.json().catch(() => null) as Promise<Answer>;
+
 const isRejection = (value: unknown): value is Rejection => REJECTIONS.includes(value as Rejection);
 
 export class TripStore {
@@ -47,6 +51,9 @@ export class TripStore {
   private listeners = new Set<() => void>();
   private sending = false;
   private failures = 0;
+  private retryScheduled = false;
+  /** Every change this tab has held. Other ids in storage belong to other tabs. */
+  private readonly held = new Set<string>();
   private connected = true;
   private ended: TripState["ended"] = null;
   private rejected: TripState["rejected"] = null;
@@ -64,7 +71,8 @@ export class TripStore {
   }
 
   private get storageKey() {
-    return `listify:queue:${this.tripId}`;
+    // Per member, so changes are never sent under someone else's name on a shared computer.
+    return `listify:queue:${this.tripId}:${this.server.me.memberId}`;
   }
 
   subscribe = (listener: () => void) => {
@@ -78,12 +86,7 @@ export class TripStore {
 
   /** Picks up changes left unsent by an earlier visit and starts sending them. */
   resume() {
-    try {
-      const saved: unknown = JSON.parse(this.deps.storage?.getItem(this.storageKey) ?? "[]");
-      if (Array.isArray(saved) && this.queue.length === 0) this.queue = saved as Entry[];
-    } catch {
-      // A corrupt queue is not worth blocking the page for.
-    }
+    if (this.queue.length === 0) this.queue = this.readSaved();
     this.changed();
     void this.send();
   }
@@ -121,13 +124,18 @@ export class TripStore {
       this.setConnected(false);
       return;
     }
-    if (response.status === 403 || response.status === 404) {
-      this.end(response.status === 403 ? "removed" : "deleted");
+    if (!response.ok) {
+      // Only believe our own server: a proxy can answer 403 or 404 while the app restarts.
+      const reason = (await readAnswer(response))?.error;
+      if (reason === "signed_out") this.end("signed_out");
+      else if (reason === "forbidden") this.end("removed");
+      else if (reason === "not_found") this.end("deleted");
+      else this.setConnected(false);
       return;
     }
-    if (!response.ok) return;
 
-    const snapshot = (await response.json()) as Snapshot;
+    const snapshot = (await response.json().catch(() => null)) as Snapshot | null;
+    if (!snapshot?.trip) return this.setConnected(false);
     if (snapshot.trip.version < this.server.trip.version) return;
     this.server = snapshot;
     this.queue = this.queue.filter(
@@ -149,7 +157,13 @@ export class TripStore {
         if (result === "retry") {
           const delay = RETRY_MS[Math.min(this.failures, RETRY_MS.length - 1)]!;
           this.failures += 1;
-          this.deps.setTimeout(() => void this.send(), delay);
+          if (!this.retryScheduled) {
+            this.retryScheduled = true;
+            this.deps.setTimeout(() => {
+              this.retryScheduled = false;
+              void this.send();
+            }, delay);
+          }
           return;
         }
         this.failures = 0;
@@ -177,14 +191,17 @@ export class TripStore {
       this.setConnected(false);
       return "retry";
     }
+    const body = await readAnswer(response);
+    if (body === null && response.status !== 400) {
+      this.setConnected(false);
+      return "retry";
+    }
     this.connected = true;
 
-    const body = (await response.json().catch(() => null)) as {
-      version?: number;
-      deleted?: boolean;
-      error?: unknown;
-    } | null;
-
+    if (body?.error === "signed_out") {
+      this.end("signed_out");
+      return "done";
+    }
     if (response.ok && body?.deleted) {
       this.end("deleted");
       return "done";
@@ -209,7 +226,8 @@ export class TripStore {
 
   private end(why: NonNullable<TripState["ended"]>) {
     this.ended = why;
-    this.queue = [];
+    // After signing in again the same member can still send what is waiting.
+    if (why !== "signed_out") this.queue = [];
     this.changed();
   }
 
@@ -233,14 +251,31 @@ export class TripStore {
     };
   }
 
-  private changed() {
-    const unsent = this.queue.filter((entry) => entry.appliedIn === undefined);
+  private readSaved(): Entry[] {
+    try {
+      const saved: unknown = JSON.parse(this.deps.storage?.getItem(this.storageKey) ?? "[]");
+      return Array.isArray(saved) ? (saved as Entry[]) : [];
+    } catch {
+      // A corrupt queue is not worth blocking the page for.
+      return [];
+    }
+  }
+
+  /** Saves this tab's unsent changes without erasing those of another open tab. */
+  private save() {
+    for (const entry of this.queue) this.held.add(entry.id);
+    const others = this.readSaved().filter((entry) => !this.held.has(entry.id));
+    const unsent = [...others, ...this.queue.filter((entry) => entry.appliedIn === undefined)];
     try {
       if (unsent.length === 0) this.deps.storage?.removeItem(this.storageKey);
       else this.deps.storage?.setItem(this.storageKey, JSON.stringify(unsent));
     } catch {
       // Storage can be full or blocked. The queue still works for this visit.
     }
+  }
+
+  private changed() {
+    this.save();
     this.state = this.compute();
     for (const listener of this.listeners) listener();
   }

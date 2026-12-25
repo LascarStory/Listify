@@ -15,6 +15,7 @@ import {
   itemCheck,
   member,
   payment,
+  plan,
   trip,
 } from "./db/schema";
 import { env } from "./env";
@@ -42,9 +43,10 @@ export async function loadSnapshot(tripId: string, actor: TripActor): Promise<Sn
   const [tripRow] = await database.select().from(trip).where(eq(trip.id, tripId));
   if (!tripRow) return null;
 
-  const [members, items, expenses, payments, recent] = await Promise.all([
+  const [members, items, plans, expenses, payments, recent] = await Promise.all([
     database.select().from(member).where(eq(member.tripId, tripId)).orderBy(asc(member.joinedAt)),
     database.select().from(item).where(eq(item.tripId, tripId)).orderBy(asc(item.position)),
+    database.select().from(plan).where(eq(plan.tripId, tripId)).orderBy(asc(plan.createdAt)),
     database
       .select()
       .from(expense)
@@ -118,11 +120,21 @@ export async function loadSnapshot(tripId: string, actor: TripActor): Promise<Sn
       createdBy: row.createdBy,
       checkedBy: (checksByItem.get(row.id) ?? []).map((check) => check.memberId),
     })),
+    plans: plans.map((row) => ({
+      id: row.id,
+      date: row.date,
+      time: row.time,
+      title: row.title,
+      place: row.place,
+      note: row.note,
+      createdBy: row.createdBy,
+    })),
     expenses: expenses.map((row) => ({
       id: row.id,
       label: row.label,
       amount: row.amount,
       payerId: row.payerId,
+      spentOn: row.spentOn,
       split: row.split,
       shares: (sharesByExpense.get(row.id) ?? []).map(({ memberId, amount }) => ({
         memberId,

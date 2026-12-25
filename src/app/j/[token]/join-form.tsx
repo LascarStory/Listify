@@ -16,7 +16,7 @@ export function JoinForm({ token, suggestedName }: { token: string; suggestedNam
       <Field
         label={t("nickname")}
         name="nickname"
-        defaultValue={suggestedName}
+        defaultValue={state.values?.nickname ?? suggestedName}
         maxLength={20}
         required
         autoComplete="nickname"

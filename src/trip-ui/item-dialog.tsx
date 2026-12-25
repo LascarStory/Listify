@@ -4,12 +4,13 @@ import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
 import { ITEM_KINDS, MAX_ITEM_TEXT, type ItemKind } from "@/domain/checklist";
-import type { Item } from "@/trip/snapshot";
+import type { Item, Member } from "@/trip/snapshot";
 import { Button } from "@/ui/button";
 import { Dialog, DialogActions } from "@/ui/dialog";
 import { Field, inputClass } from "@/ui/field";
 
 import { useTrip } from "./context";
+import { DeleteButton } from "./delete-button";
 
 export function ItemDialog({ item, onClose }: { item: Item | null; onClose: () => void }) {
   const t = useTranslations("Checklist");
@@ -31,6 +32,8 @@ function ItemForm({ item, onClose }: { item: Item; onClose: () => void }) {
   const [kind, setKind] = useState<ItemKind>(item.kind);
   const [assignee, setAssignee] = useState(item.assigneeId ?? "");
 
+  const isDone = (member: Member) => item.checkedBy.includes(member.id);
+
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (!text.trim()) return;
@@ -48,6 +51,12 @@ function ItemForm({ item, onClose }: { item: Item; onClose: () => void }) {
 
   return (
     <form onSubmit={save} className="space-y-4">
+      {item.kind === "each" && activeMembers.length > 1 && (
+        <dl className="space-y-1 rounded-xl bg-canvas p-3 text-sm">
+          <Names label={t("doneMembers")} members={activeMembers.filter(isDone)} />
+          <Names label={t("waitingMembers")} members={activeMembers.filter((m) => !isDone(m))} />
+        </dl>
+      )}
       <Field
         label={t("text")}
         value={text}
@@ -111,16 +120,14 @@ function ItemForm({ item, onClose }: { item: Item; onClose: () => void }) {
       )}
       <DialogActions>
         {allowed("item.delete", { createdBy: item.createdBy }) && (
-          <Button
-            variant="danger"
-            className="mr-auto"
-            onClick={() => {
+          <DeleteButton
+            title={t("deleteTitle", { text: item.text })}
+            body={t("deleteBody")}
+            onDelete={() => {
               dispatch({ type: "item.delete", itemId: item.id });
               onClose();
             }}
-          >
-            {common("delete")}
-          </Button>
+          />
         )}
         <Button variant="secondary" onClick={onClose}>
           {common("cancel")}
@@ -128,5 +135,19 @@ function ItemForm({ item, onClose }: { item: Item; onClose: () => void }) {
         <Button type="submit">{common("save")}</Button>
       </DialogActions>
     </form>
+  );
+}
+
+/** Who has finished the item and who has not, so nobody has to ask around. */
+function Names({ label, members }: { label: string; members: readonly Member[] }) {
+  const t = useTranslations("Checklist");
+  const { nameOf } = useTrip();
+  return (
+    <div className="flex gap-3">
+      <dt className="w-16 shrink-0 text-ink-muted">{label}</dt>
+      <dd className="font-semibold">
+        {members.length === 0 ? t("nobody") : members.map((member) => nameOf(member.id)).join(", ")}
+      </dd>
+    </div>
   );
 }

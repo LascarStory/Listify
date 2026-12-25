@@ -1,11 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
-import { computeBalances, minimalTransfers } from "@/domain/settlement";
+import { computeBalances, minimalTransfers, spendingByMember } from "@/domain/settlement";
+import type { Payment } from "@/trip/snapshot";
 import { newId } from "@/trip/new-id";
 import { Button } from "@/ui/button";
+import { CopyButton } from "@/ui/copy-button";
 
+import { ConfirmDialog } from "./confirm-dialog";
 import { useTrip } from "./context";
 
 export function SettlePanel() {
@@ -15,7 +19,25 @@ export function SettlePanel() {
 
   // A payment counts from the moment it is recorded, so nobody is asked to pay twice.
   const balances = computeBalances(view.expenses, view.payments);
-  const transfers = minimalTransfers(balances);
+  const mine = (transfer: { fromId: string; toId: string }) =>
+    transfer.fromId === me || transfer.toId === me;
+  // What I have to do myself comes first.
+  const transfers = minimalTransfers(balances).sort((a, b) => Number(mine(b)) - Number(mine(a)));
+  const spending = spendingByMember(view.expenses);
+  const [undoing, setUndoing] = useState<Payment | null>(null);
+
+  // For the group chat, so without the "(me)" that only makes sense on this screen.
+  const plainName = (id: string) => view.members.find((m) => m.id === id)?.nickname ?? "";
+  const summary = [
+    t("summaryTitle", { trip: view.trip.name }),
+    ...transfers.map((transfer) =>
+      t("summaryLine", {
+        from: plainName(transfer.fromId),
+        to: plainName(transfer.toId),
+        amount: formatAmount(transfer.amount),
+      }),
+    ),
+  ].join("\n");
   const people = view.members.filter((member) => !member.removed || balances.get(member.id));
 
   return (
@@ -30,7 +52,6 @@ export function SettlePanel() {
           <ul className="divide-y divide-line rounded-2xl bg-surface">
             {transfers.map((transfer) => {
               const involved = { memberIds: [transfer.fromId, transfer.toId] };
-              const receiving = allowed("payment.confirm", { memberIds: [transfer.toId] });
               return (
                 <li
                   key={`${transfer.fromId}-${transfer.toId}`}
@@ -46,16 +67,27 @@ export function SettlePanel() {
                   </p>
                   {allowed("payment.record", involved) && (
                     <Button
-                      variant={transfer.fromId === me || receiving ? "primary" : "secondary"}
+                      variant={mine(transfer) ? "primary" : "secondary"}
                       onClick={() => dispatch({ type: "payment.record", id: newId(), ...transfer })}
                     >
-                      {receiving ? t("iReceived") : t("iSent")}
+                      {t(
+                        transfer.toId === me
+                          ? "iReceived"
+                          : transfer.fromId === me
+                            ? "iSent"
+                            : "markDone",
+                      )}
                     </Button>
                   )}
                 </li>
               );
             })}
           </ul>
+        )}
+        {transfers.length > 0 && (
+          <CopyButton text={summary} className="mt-3">
+            {t("copySummary")}
+          </CopyButton>
         )}
       </section>
 
@@ -66,18 +98,25 @@ export function SettlePanel() {
             {people.map((member) => {
               const balance = balances.get(member.id) ?? 0;
               return (
-                <li
-                  key={member.id}
-                  className="flex min-h-12 items-center justify-between gap-4 px-4"
-                >
-                  <span>{nameOf(member.id)}</span>
-                  <span className={balance === 0 ? "text-ink-muted" : "font-semibold tabular-nums"}>
-                    {balance === 0
-                      ? t("even")
-                      : t(balance > 0 ? "toReceive" : "toPay", {
-                          amount: formatAmount(Math.abs(balance)),
-                        })}
-                  </span>
+                <li key={member.id} className="px-4 py-3">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <span>{nameOf(member.id)}</span>
+                    <span
+                      className={`whitespace-nowrap ${balance === 0 ? "text-ink-muted" : "font-semibold tabular-nums"}`}
+                    >
+                      {balance === 0
+                        ? t("even")
+                        : t(balance > 0 ? "toReceive" : "toPay", {
+                            amount: formatAmount(Math.abs(balance)),
+                          })}
+                    </span>
+                  </p>
+                  <p className="text-sm text-ink-muted tabular-nums">
+                    {t("spending", {
+                      paid: formatAmount(spending.get(member.id)?.paid ?? 0),
+                      share: formatAmount(spending.get(member.id)?.share ?? 0),
+                    })}
+                  </p>
                 </li>
               );
             })}
@@ -105,21 +144,19 @@ export function SettlePanel() {
                   </span>
                 </p>
                 {payment.status === "sent" &&
+                  payment.fromId !== me &&
                   allowed("payment.confirm", { memberIds: [payment.toId] }) && (
                     <Button
                       onClick={() => dispatch({ type: "payment.confirm", paymentId: payment.id })}
                     >
-                      {t("confirm")}
+                      {t(payment.toId === me ? "confirm" : "markDone")}
                     </Button>
                   )}
                 {allowed("payment.delete", {
                   createdBy: payment.createdBy,
                   memberIds: [payment.fromId, payment.toId],
                 }) && (
-                  <Button
-                    variant="quiet"
-                    onClick={() => dispatch({ type: "payment.delete", paymentId: payment.id })}
-                  >
+                  <Button variant="quiet" onClick={() => setUndoing(payment)}>
                     {t("undo")}
                   </Button>
                 )}
@@ -128,6 +165,14 @@ export function SettlePanel() {
           </ul>
         </section>
       )}
+      <ConfirmDialog
+        open={undoing !== null}
+        title={t("undoTitle")}
+        body={t("undoBody")}
+        confirmLabel={t("undo")}
+        onConfirm={() => undoing && dispatch({ type: "payment.delete", paymentId: undoing.id })}
+        onClose={() => setUndoing(null)}
+      />
     </div>
   );
 }

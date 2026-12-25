@@ -19,6 +19,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const pressedBackdrop = useRef(false);
   const titleId = useId();
 
   useEffect(() => {
@@ -34,10 +35,14 @@ export function Dialog({
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => {
-        // A click that lands on the dialog itself is a click on the backdrop.
-        if (event.target === ref.current) onClose();
+        // A click that lands on the dialog itself is a click on the backdrop. Dragging out of
+        // a field also ends in one, so the press must have started on the backdrop too.
+        if (event.target === ref.current && pressedBackdrop.current) onClose();
       }}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-surface p-0 text-ink backdrop:bg-ink/50"
+      onPointerDown={(event) => {
+        pressedBackdrop.current = event.target === ref.current;
+      }}
+      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-surface p-0 text-ink backdrop:bg-ink/50"
     >
       {open && (
         <div className="p-6">
