@@ -50,6 +50,21 @@ docker compose ps
 
 첫 계정을 만든 뒤 혼자 또는 아는 사람끼리만 쓸 계획이면 `.env`에서 `SIGNUP=closed`로 바꾸고 `docker compose up -d`를 다시 실행하세요.
 
+### Synology에서 다른 점
+
+DSM 7.1의 Docker 패키지(20.10)로 설치해 확인한 내용입니다.
+
+- `docker compose`가 없고 구버전 `docker-compose`만 있습니다. 이 문서의 명령을 `sudo docker-compose …`로 바꿔 쓰면 됩니다.
+- git이 없습니다. 1번 대신 소스를 압축 파일로 받습니다. 업데이트할 때는 `deploy/.env`와 `deploy/data`를 남기고 나머지 파일을 새로 받은 것으로 덮어씁니다.
+
+  ```bash
+  mkdir -p /volume1/docker/listify && cd /volume1/docker/listify
+  curl -L https://github.com/LascarStory/Listify/archive/HEAD.tar.gz | tar xz --strip-components=1
+  ```
+
+- DSM 방화벽을 켜 두었다면 포트를 허용해야 열립니다. 제어판 → 보안 → 방화벽에서 TCP 3000을 집 안 대역(예: 192.168.0.0/255.255.255.0)에만 허용하는 규칙을 추가합니다.
+- Celeron급 CPU에서는 첫 빌드에 10분쯤 걸립니다.
+
 ## 4. 집 밖에서 접속하기
 
 초대 링크를 받은 사람이 휴대폰에서 열 수 있어야 하므로 보통은 인터넷 주소가 필요합니다. 둘 중 하나를 고릅니다.

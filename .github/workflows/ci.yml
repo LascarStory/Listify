@@ -95,6 +95,7 @@ jobs:
         working-directory: deploy
         run: |
           cat > .env <<EOF
+          COMPOSE_PROJECT_NAME=listify
           APP_URL=http://localhost:3000
           POSTGRES_PASSWORD=$(openssl rand -hex 32)
           BETTER_AUTH_SECRET=$(openssl rand -hex 32)

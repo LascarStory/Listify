@@ -1,7 +1,7 @@
 # Listify on one machine: the app, its database, and a nightly backup.
 # Copy .env.example to .env in this folder, fill it in, then: docker compose up -d
-
-name: listify
+# The project name comes from COMPOSE_PROJECT_NAME in .env, so that this file also
+# works with the older docker-compose 1.x that some NAS models ship.
 
 services:
   app:
@@ -48,8 +48,9 @@ services:
   backup:
     image: postgres:16-alpine
     restart: unless-stopped
+    # Waits for the app, which creates the tables, so the first dump is not empty.
     depends_on:
-      db:
+      app:
         condition: service_healthy
     environment:
       PGHOST: db
