@@ -41,9 +41,7 @@ export default async function RecoverPage({ params }: PageProps<"/r/[token]">) {
         description={t("intro", { nickname: found.nickname })}
         action={
           <form action={redeemRecoveryAction.bind(null, token)}>
-            <SubmitButton className="min-h-12 px-6">
-              {t("submit", { nickname: found.nickname })}
-            </SubmitButton>
+            <SubmitButton className="min-h-12 px-6">{t("submit")}</SubmitButton>
           </form>
         }
       />

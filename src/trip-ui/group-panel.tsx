@@ -1,20 +1,24 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
-import { createRecoveryLinkAction, setLocaleAction, signOutAction } from "@/app/actions";
-import { LOCALE_NAMES, LOCALES } from "@/i18n/locales";
+import { createRecoveryLinkAction } from "@/app/actions";
 import { LIMITS } from "@/trip/commands";
 import type { Activity } from "@/trip/snapshot";
-import { Button } from "@/ui/button";
+import { Button, buttonClass } from "@/ui/button";
 import { Dialog, DialogActions } from "@/ui/dialog";
 import { Field, FieldError, inputClass } from "@/ui/field";
+import { InstallButton } from "@/ui/install-button";
+import { useStandalone } from "@/ui/install-prompt";
+import { LanguageSelect } from "@/ui/language-select";
+import { useHydrated } from "@/ui/use-hydrated";
 
 import { ConfirmDialog } from "./confirm-dialog";
 import { useTrip } from "./context";
 import { CopyField } from "./copy-field";
+import { InviteLink } from "./invite";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -33,7 +37,9 @@ export function GroupPanel() {
       {!view.me.hasAccount && <OtherDevice />}
       <Members />
       <ActivityFeed />
-      {view.me.role === "owner" && <TripSettings />}
+      <Export />
+      {view.me.role === "owner" ? <TripSettings /> : <Leave />}
+      <Install />
       <Preferences />
     </div>
   );
@@ -56,11 +62,8 @@ function Invite() {
   return (
     <Section title={t("inviteTitle")}>
       <p className="mb-3 text-ink-muted">{t("inviteIntro")}</p>
-      <CopyField
-        label={t("inviteLink")}
-        value={`${window.location.origin}/j/${view.trip.shareToken}`}
-      />
-      <Button variant="quiet" className="mt-1 px-0" onClick={() => setConfirming(true)}>
+      <InviteLink />
+      <Button variant="quiet" className="mt-1 -ml-4" onClick={() => setConfirming(true)}>
         {t("rotate")}
       </Button>
       <ConfirmDialog
@@ -93,7 +96,7 @@ function OtherDevice() {
     <Section title={t("deviceTitle")}>
       <p className="mb-3 text-ink-muted">{t("deviceIntro")}</p>
       {link ? (
-        <CopyField label={t("deviceLink")} value={link} />
+        <CopyField label={t("deviceLink")} value={link} shareTitle={t("deviceTitle")} />
       ) : (
         <Button variant="secondary" onClick={create} disabled={pending}>
           {t("deviceCreate")}
@@ -127,11 +130,13 @@ function Members() {
                 {t("rename")}
               </Button>
             )}
-            {member.role !== "owner" && allowed("member.remove") && (
-              <Button variant="quiet" onClick={() => setRemoving(member.id)}>
-                {t("remove", { name: member.nickname })}
-              </Button>
-            )}
+            {member.role !== "owner" &&
+              member.id !== view.me.memberId &&
+              allowed("member.remove") && (
+                <Button variant="quiet" onClick={() => setRemoving(member.id)}>
+                  {t("remove", { name: member.nickname })}
+                </Button>
+              )}
           </li>
         ))}
       </ul>
@@ -190,13 +195,16 @@ const MONEY_ACTIVITY = new Set<Activity["type"]>([
   "payment.delete",
 ]);
 
+const ACTIVITY_PREVIEW = 6;
+
 function ActivityFeed() {
   const t = useTranslations("Group");
   const activity = useTranslations("Activity");
   const format = useFormatter();
   const { view, nameOf, formatAmount } = useTrip();
-  // This panel only renders in the browser, so the visitor's own time zone is safe to use.
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const [all, setAll] = useState(false);
+  // The server does not know the visitor's time zone, so times appear once the browser takes over.
+  const timeZone = useHydrated() ? Intl.DateTimeFormat().resolvedOptions().timeZone : null;
 
   return (
     <Section title={t("activityTitle")}>
@@ -204,7 +212,7 @@ function ActivityFeed() {
         <p className="text-ink-muted">{t("activityEmpty")}</p>
       ) : (
         <ol className="space-y-3">
-          {view.activity.map((entry) => {
+          {view.activity.slice(0, all ? undefined : ACTIVITY_PREVIEW).map((entry) => {
             const key = entry.type.replace(".", "_") as Parameters<typeof activity>[0];
             const subject = MONEY_ACTIVITY.has(entry.type)
               ? formatAmount(Number(entry.subject))
@@ -213,16 +221,22 @@ function ActivityFeed() {
               <li key={entry.id}>
                 <p>{activity(key, { name: nameOf(entry.memberId), subject })}</p>
                 <time dateTime={entry.at} className="text-sm text-ink-muted">
-                  {format.dateTime(new Date(entry.at), {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                    timeZone,
-                  })}
+                  {timeZone &&
+                    format.dateTime(new Date(entry.at), {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                      timeZone,
+                    })}
                 </time>
               </li>
             );
           })}
         </ol>
+      )}
+      {!all && view.activity.length > ACTIVITY_PREVIEW && (
+        <Button variant="secondary" className="mt-4" onClick={() => setAll(true)}>
+          {t("activityMore")}
+        </Button>
       )}
     </Section>
   );
@@ -238,6 +252,10 @@ function TripSettings() {
   const [endDate, setEndDate] = useState(view.trip.endDate ?? "");
   const [deleting, setDeleting] = useState(false);
 
+  const unchanged =
+    name.trim() === view.trip.name &&
+    startDate === (view.trip.startDate ?? "") &&
+    endDate === (view.trip.endDate ?? "");
   const invalid = !name.trim() || Boolean(startDate && endDate && startDate > endDate);
 
   const save = (event: FormEvent) => {
@@ -269,13 +287,14 @@ function TripSettings() {
           <Field
             label={trips("endDate")}
             type="date"
+            min={startDate || undefined}
             value={endDate}
             onChange={(event) => setEndDate(event.target.value)}
             error={startDate && endDate && startDate > endDate ? trips("errors.invalid") : null}
           />
         </div>
         <div className="flex flex-wrap justify-between gap-2">
-          <Button type="submit" variant="secondary" disabled={invalid}>
+          <Button type="submit" variant="secondary" disabled={invalid || unchanged}>
             {common("save")}
           </Button>
           <Button variant="danger" onClick={() => setDeleting(true)}>
@@ -295,46 +314,71 @@ function TripSettings() {
   );
 }
 
-function Preferences() {
+function Export() {
   const t = useTranslations("Group");
-  const common = useTranslations("Common");
-  const auth = useTranslations("Auth");
   const { view } = useTrip();
-  const locale = useLocale();
-  const router = useRouter();
+  if (view.expenses.length === 0) return null;
+  return (
+    <Section title={t("exportTitle")}>
+      <p className="mb-3 text-ink-muted">{t("exportIntro")}</p>
+      <a href={`/api/trips/${view.trip.id}/export`} download className={buttonClass("secondary")}>
+        {t("exportButton")}
+      </a>
+    </Section>
+  );
+}
+
+function Install() {
+  const t = useTranslations("Install");
+  // Nothing to offer inside the installed app itself.
+  if (useStandalone()) return null;
+  return (
+    <Section title={t("title")}>
+      <p className="mb-3 text-ink-muted">{t("intro")}</p>
+      <InstallButton />
+    </Section>
+  );
+}
+
+function Leave() {
+  const t = useTranslations("Group");
+  const { view, dispatch } = useTrip();
+  const [asking, setAsking] = useState(false);
+  return (
+    <Section title={t("leaveTitle")}>
+      <Button variant="danger" onClick={() => setAsking(true)}>
+        {t("leave")}
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        title={t("leaveConfirm")}
+        body={t("leaveBody")}
+        confirmLabel={t("leave")}
+        onConfirm={() => dispatch({ type: "member.remove", memberId: view.me.memberId })}
+        onClose={() => setAsking(false)}
+      />
+    </Section>
+  );
+}
+
+function Preferences() {
+  const common = useTranslations("Common");
+  const account = useTranslations("Account");
+  const { view } = useTrip();
   const languageId = useId();
-  const [pending, startTransition] = useTransition();
 
   return (
-    <Section title={view.me.hasAccount ? t("accountTitle") : common("language")}>
+    <Section title={common("preferences")}>
       <label htmlFor={languageId} className="mb-1 block text-sm font-semibold">
         {common("language")}
       </label>
-      <select
-        id={languageId}
-        value={locale}
-        disabled={pending}
-        onChange={(event) => {
-          const next = event.target.value;
-          startTransition(async () => {
-            await setLocaleAction(next);
-            router.refresh();
-          });
-        }}
-        className={`${inputClass} max-w-xs`}
-      >
-        {LOCALES.map((option) => (
-          <option key={option} value={option}>
-            {LOCALE_NAMES[option]}
-          </option>
-        ))}
-      </select>
+      <LanguageSelect id={languageId} className={`${inputClass} max-w-xs`} />
       {view.me.hasAccount && (
-        <form action={signOutAction} className="mt-4">
-          <Button type="submit" variant="secondary">
-            {auth("logout")}
-          </Button>
-        </form>
+        <p className="mt-4">
+          <Link href="/account" className={buttonClass("secondary")}>
+            {account("title")}
+          </Link>
+        </p>
       )}
     </Section>
   );

@@ -1,9 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Browser, type Page } from "@playwright/test";
 
+export const PASSWORD = "correct horse battery";
+
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 export async function expectAccessible(page: Page) {
+  // Colours measured halfway through a fade are not the ones people read.
+  // One that is cut short, by its dialog closing, is over as well.
+  await page.evaluate(async () => {
+    await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
+  });
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -18,13 +25,15 @@ export async function expectNoSidewaysScroll(page: Page) {
 }
 
 /** Creates an account and lands on the list of trips. */
-export async function signUp(page: Page, name: string) {
+export async function signUp(page: Page, name: string): Promise<string> {
+  const email = `${unique()}@example.com`;
   await page.goto("/signup");
   await page.getByLabel("이름", { exact: true }).fill(name);
-  await page.getByLabel("이메일").fill(`${unique()}@example.com`);
-  await page.getByLabel("비밀번호").fill("correct horse battery");
+  await page.getByLabel("이메일").fill(email);
+  await page.getByLabel("비밀번호", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "계정 만들기" }).click();
   await expect(page.getByRole("heading", { name: "내 모임" })).toBeVisible();
+  return email;
 }
 
 /** Creates a trip from the list of trips and lands inside it. */
@@ -36,7 +45,9 @@ export async function createTrip(page: Page, name: string) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-export async function openTab(page: Page, name: "준비물" | "비용" | "정산" | "모임") {
+export const TABS = ["준비물", "일정", "비용", "정산", "모임"] as const;
+
+export async function openTab(page: Page, name: (typeof TABS)[number]) {
   await page.getByRole("tab", { name }).click();
 }
 

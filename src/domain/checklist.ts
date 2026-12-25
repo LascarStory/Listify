@@ -18,6 +18,16 @@ export function itemProgress(
   return { done: Math.min(done, needed), needed, complete: needed > 0 && done >= needed };
 }
 
+/** Whether an item is still waiting for this member to act. */
+export function isWaitingFor(
+  item: { kind: ItemKind; checkedBy: readonly string[]; assigneeId: string | null },
+  memberId: string,
+): boolean {
+  if (item.kind === "each") return !item.checkedBy.includes(memberId);
+  if (item.checkedBy.length > 0) return false;
+  return item.assigneeId === null || item.assigneeId === memberId;
+}
+
 export type DraftItem = { text: string; date: string | null };
 
 export const MAX_ITEM_TEXT = 200;

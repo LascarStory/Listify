@@ -13,18 +13,26 @@ import { ChecklistPanel } from "./checklist-panel";
 import { TripProvider } from "./context";
 import { ExpensesPanel } from "./expenses-panel";
 import { GroupPanel } from "./group-panel";
+import { TAB_ICONS } from "./icons";
+import { SchedulePanel } from "./schedule-panel";
 import { SettlePanel } from "./settle-panel";
+import type { TabId } from "./tab-ids";
 import { useTripStore } from "./use-trip-store";
 
-type TabId = "checklist" | "expenses" | "settle" | "group";
-
-export function TripApp({ initial }: { initial: Snapshot }) {
+export function TripApp({ initial, initialTab }: { initial: Snapshot; initialTab: TabId }) {
   const t = useTranslations("Trip");
   const common = useTranslations("Common");
   const notFound = useTranslations("NotFound");
+  const auth = useTranslations("Auth");
   const format = useFormatter();
   const { state, store } = useTripStore(initial);
-  const [tab, setTab] = useState<TabId>("checklist");
+  const [tab, setTab] = useState<TabId>(initialTab);
+  // Kept in the address so a reload, or a link to this screen, opens the same tab.
+  const openTab = (next: TabId) => {
+    setTab(next);
+    window.scrollTo({ top: 0 });
+    window.history.replaceState(null, "", `?tab=${next}`);
+  };
   // Bound once so the context value stays stable between renders.
   const [dispatch] = useState(() => store.dispatch.bind(store));
 
@@ -34,15 +42,24 @@ export function TripApp({ initial }: { initial: Snapshot }) {
         title={t(`ended.${state.ended}Title`)}
         description={t(`ended.${state.ended}`)}
         action={
-          <Link href="/" className={primaryActionClass}>
-            {notFound("home")}
-          </Link>
+          state.ended === "signed_out" ? (
+            <Link
+              href={{ pathname: "/login", query: { next: `/t/${initial.trip.id}` } }}
+              className={primaryActionClass}
+            >
+              {auth("login")}
+            </Link>
+          ) : (
+            <Link href="/" className={primaryActionClass}>
+              {notFound("home")}
+            </Link>
+          )
         }
       />
     );
   }
 
-  const { trip, members, me } = state.view;
+  const { trip, members } = state.view;
   const memberCount = members.filter((member) => !member.removed).length;
 
   return (
@@ -50,13 +67,9 @@ export function TripApp({ initial }: { initial: Snapshot }) {
       <div className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 sm:px-8">
         <header className="pt-4 pb-5">
           <div className="flex min-h-11 items-center justify-between gap-4">
-            {me.hasAccount ? (
-              <Link href="/" aria-label={common("home")} className="py-2 font-extrabold">
-                Listify
-              </Link>
-            ) : (
-              <span className="font-extrabold">Listify</span>
-            )}
+            <Link href="/" aria-label={common("home")} className="py-2 font-extrabold">
+              Listify
+            </Link>
             <SyncStatus state={state} />
           </div>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-balance">{trip.name}</h1>
@@ -93,13 +106,17 @@ export function TripApp({ initial }: { initial: Snapshot }) {
           <Tabs
             label={t("tabs.label")}
             active={tab}
-            onChange={setTab}
+            onChange={openTab}
             tabs={[
-              { id: "checklist", label: t("tabs.checklist"), panel: <ChecklistPanel /> },
-              { id: "expenses", label: t("tabs.expenses"), panel: <ExpensesPanel /> },
-              { id: "settle", label: t("tabs.settle"), panel: <SettlePanel /> },
-              { id: "group", label: t("tabs.group"), panel: <GroupPanel /> },
-            ]}
+              { id: "checklist", panel: <ChecklistPanel /> },
+              { id: "schedule", panel: <SchedulePanel /> },
+              { id: "expenses", panel: <ExpensesPanel /> },
+              { id: "settle", panel: <SettlePanel /> },
+              { id: "group", panel: <GroupPanel /> },
+            ].map((entry) => {
+              const id = entry.id as TabId;
+              return { ...entry, id, label: t(`tabs.${id}`), icon: TAB_ICONS[id] };
+            })}
           />
         </main>
       </div>

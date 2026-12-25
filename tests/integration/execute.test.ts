@@ -4,10 +4,24 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import type { Actor } from "@/domain/permissions";
+import { deleteAccount } from "@/server/account";
 import { db } from "@/server/db/client";
-import { activity, expenseShare, itemCheck, member, payment, trip, user } from "@/server/db/schema";
+import {
+  appliedCommand,
+  recovery,
+  activity,
+  expenseShare,
+  itemCheck,
+  member,
+  payment,
+  trip,
+  user,
+} from "@/server/db/schema";
 import { execute, Rejected } from "@/server/execute";
+import { readJson } from "@/server/http";
+import { cleanUp } from "@/server/maintenance";
 import { subscribe } from "@/server/pubsub";
+import { loadSnapshot } from "@/server/snapshot";
 import { createRecoveryToken, createTrip, joinTrip, redeemRecovery } from "@/server/trips";
 import type { Command } from "@/trip/commands";
 
@@ -90,6 +104,7 @@ describe("execute", () => {
       label: "저녁",
       amount: 10000,
       payerId: t.id("준호"),
+      spentOn: "2027-01-03",
       split: { mode: "equal", memberIds: [t.id("민지"), t.id("준호"), t.id("서연")] },
     });
 
@@ -110,6 +125,7 @@ describe("execute", () => {
         label: "숙소",
         amount: 10000,
         payerId: t.id("민지"),
+        spentOn: "2027-01-03",
         split: {
           mode: "exact",
           amounts: [
@@ -132,6 +148,7 @@ describe("execute", () => {
         label: "택시",
         amount: 5000,
         payerId: other.id("준호"),
+        spentOn: "2027-01-03",
         split: { mode: "equal", memberIds: [t.id("민지")] },
       }),
     ).rejects.toEqual(rejectedWith("invalid"));
@@ -179,6 +196,25 @@ describe("execute", () => {
     expect(row!.status).toBe("confirmed");
   });
 
+  it("does not let the organiser vouch for their own transfer", async () => {
+    const t = await newTrip();
+    const record = (fromId: string, toId: string) =>
+      run(t.tripId, t.actor("민지"), {
+        type: "payment.record",
+        id: randomUUID(),
+        fromId,
+        toId,
+        amount: 1000,
+      });
+    await record(t.id("민지"), t.id("준호"));
+    await record(t.id("준호"), t.id("민지"));
+    const rows = await db().select().from(payment).where(eq(payment.tripId, t.tripId));
+    expect(rows.map((row) => [row.fromId === t.id("민지"), row.status])).toEqual([
+      [true, "sent"],
+      [false, "confirmed"],
+    ]);
+  });
+
   it("stops a removed member at once and frees what they held", async () => {
     const t = await newTrip();
     const itemId = randomUUID();
@@ -208,6 +244,105 @@ describe("execute", () => {
     await expect(run(t.tripId, t.actor("민지"), { type: "link.rotate" })).rejects.toEqual(
       rejectedWith("not_found"),
     );
+  });
+});
+
+describe("plans", () => {
+  const fields = { date: "2027-01-03", time: "14:30", title: "렌터카", place: null, note: null };
+
+  it("adds, edits and deletes a plan, within the trip only", async () => {
+    const t = await newTrip(["준호", "서연"]);
+    const other = await newTrip();
+    const planId = randomUUID();
+    await run(t.tripId, t.actor("준호"), { type: "plan.add", id: planId, ...fields });
+    await run(t.tripId, t.actor("서연"), {
+      type: "plan.update",
+      planId,
+      ...fields,
+      place: "제주공항",
+    });
+
+    const snapshot = await loadSnapshot(t.tripId, { ...t.actor("서연"), hasAccount: false });
+    expect(snapshot!.plans).toEqual([
+      { id: planId, ...fields, place: "제주공항", createdBy: t.id("준호") },
+    ]);
+
+    const remove: Command = { type: "plan.delete", planId };
+    await expect(run(other.tripId, other.actor("민지"), remove)).rejects.toEqual(
+      rejectedWith("not_found"),
+    );
+    await expect(run(t.tripId, t.actor("서연"), remove)).rejects.toEqual(rejectedWith("forbidden"));
+    await run(t.tripId, t.actor("준호"), remove);
+  });
+});
+
+describe("leaving", () => {
+  it("lets a member leave, and says so in the feed", async () => {
+    const t = await newTrip();
+    await run(t.tripId, t.actor("준호"), { type: "member.remove", memberId: t.id("준호") });
+    const feed = await db().select().from(activity).where(eq(activity.tripId, t.tripId));
+    expect(feed.at(-1)).toMatchObject({ type: "member.leave", subject: "준호" });
+  });
+
+  it("deletes an account with its trips, and leaves other people's trips intact", async () => {
+    const mine = await newTrip();
+    const theirs = await newTrip([]);
+    const [row] = await db()
+      .select()
+      .from(member)
+      .where(eq(member.id, mine.id("민지")));
+    const userId = row!.userId!;
+    await joinTrip(theirs.shareToken, "손님", { id: userId, name: "민지", email: "x@example.com" });
+
+    await deleteAccount(userId);
+
+    expect(await db().select().from(user).where(eq(user.id, userId))).toEqual([]);
+    expect(await db().select().from(trip).where(eq(trip.id, mine.tripId))).toEqual([]);
+    const left = await db().select().from(member).where(eq(member.tripId, theirs.tripId));
+    const guest = left.find((m) => m.nickname === "손님")!;
+    expect(guest).toMatchObject({ userId: null });
+    expect(guest.removedAt).not.toBeNull();
+  });
+});
+
+describe("cleaning up", () => {
+  it("forgets expired links and very old command ids, and keeps the rest", async () => {
+    const t = await newTrip();
+    const live = await createRecoveryToken(t.id("준호"));
+    const [expired] = await db()
+      .insert(recovery)
+      .values({ tokenHash: randomUUID(), memberId: t.id("준호"), expiresAt: new Date(0) })
+      .returning();
+    const [old, recent] = await db()
+      .insert(appliedCommand)
+      .values([
+        { id: randomUUID(), tripId: t.tripId, at: new Date(0) },
+        { id: randomUUID(), tripId: t.tripId },
+      ])
+      .returning();
+
+    await cleanUp();
+
+    const links = await db()
+      .select()
+      .from(recovery)
+      .where(eq(recovery.memberId, t.id("준호")));
+    expect(links.map((link) => link.tokenHash)).not.toContain(expired!.tokenHash);
+    expect(await redeemRecovery(live)).not.toBeNull();
+    const ids = (
+      await db().select().from(appliedCommand).where(eq(appliedCommand.tripId, t.tripId))
+    ).map((entry) => entry.id);
+    expect(ids).toContain(recent!.id);
+    expect(ids).not.toContain(old!.id);
+  });
+});
+
+describe("reading a request body", () => {
+  const post = (body: string) => new Request("http://localhost", { method: "POST", body });
+  it("reads JSON, and gives up on bad or oversized input", async () => {
+    expect(await readJson(post('{"a":1}'))).toEqual({ a: 1 });
+    expect(await readJson(post("{nope"))).toBeNull();
+    expect(await readJson(post(JSON.stringify("x".repeat(100))), 50)).toBeNull();
   });
 });
 

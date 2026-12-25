@@ -26,13 +26,13 @@ function offlinePage() {
 <style>
   :root { color-scheme: light dark; }
   body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
-    font: 16px/1.6 system-ui, sans-serif; background: light-dark(#f6f8f7, #0c1f20);
-    color: light-dark(#10201f, #e7efed); }
+    font: 16px/1.6 system-ui, sans-serif; background: light-dark(#e6f0ee, #0c1f20);
+    color: light-dark(#0f2f31, #e8f3f1); }
   main { max-width: 28rem; }
   h1 { font-size: 1.375rem; line-height: 1.3; margin: 0 0 8px; }
   p { margin: 0 0 24px; }
   a { display: inline-block; padding: 10px 18px; border-radius: 10px; font-weight: 600;
-    text-decoration: none; background: light-dark(#0f5e5a, #7fd6cc); color: light-dark(#fff, #06201f); }
+    text-decoration: none; background: light-dark(#f26b2c, #ff8a4f); color: light-dark(#0f2f31, #0c1f20); }
 </style>
 </head>
 <body><main><h1>${copy.title}</h1><p>${copy.body}</p><a href="">${copy.retry}</a></main></body>

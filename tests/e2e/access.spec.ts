@@ -14,13 +14,13 @@ test("only members can see a trip", async ({ page, browser }) => {
   await expect(stranger.getByRole("heading", { name: "초대 링크가 필요합니다" })).toBeVisible();
   await expect(stranger.getByText("선물")).toHaveCount(0);
 
-  for (const path of ["snapshot", "events"]) {
-    expect((await stranger.request.get(`/api/trips/${tripId}/${path}`)).status()).toBe(403);
+  for (const path of ["snapshot", "events", "export"]) {
+    expect((await stranger.request.get(`/api/trips/${tripId}/${path}`)).status()).toBe(401);
   }
   const command = await stranger.request.post(`/api/trips/${tripId}/commands`, {
     data: { id: crypto.randomUUID(), command: { type: "trip.delete" } },
   });
-  expect(command.status()).toBe(403);
+  expect(command.status()).toBe(401);
   expect((await stranger.request.get("/api/trips/not-a-trip/snapshot")).status()).toBe(404);
 });
 
@@ -80,7 +80,7 @@ test("a guest can continue on another device with a one-time link", async ({ pag
 
   const phone = await (await browser.newContext({ locale: "ko-KR" })).newPage();
   await phone.goto(link);
-  await phone.getByRole("button", { name: "준호(으)로 계속하기" }).click();
+  await phone.getByRole("button", { name: "이 기기에서 계속하기" }).click();
   await openTab(phone, "모임");
   await expect(phone.getByText("준호 (나)", { exact: true })).toBeVisible();
 
@@ -119,7 +119,9 @@ test("the organiser can delete the trip", async ({ page }) => {
 test("logging in with the wrong password explains what happened", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("이메일").fill("nobody@example.com");
-  await page.getByLabel("비밀번호").fill("wrong password");
+  await page.getByLabel("비밀번호", { exact: true }).fill("wrong password");
   await page.getByRole("button", { name: "로그인" }).click();
   await expect(page.getByText("이메일 또는 비밀번호가 맞지 않습니다.")).toBeVisible();
+  // Only the password has to be typed again.
+  await expect(page.getByLabel("이메일")).toHaveValue("nobody@example.com");
 });

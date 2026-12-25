@@ -19,7 +19,11 @@ function create() {
       enabled: true,
       minPasswordLength: 10,
       disableSignUp: SIGNUP === "closed",
+      // Whoever knew the old password is signed out everywhere.
+      revokeSessionsOnPasswordReset: true,
     },
+    // Trips are planned over months; a weekly sign-out would interrupt that.
+    session: { expiresIn: 60 * 60 * 24 * 90 },
     rateLimit: { enabled: RATE_LIMIT === "on" },
     advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     telemetry: { enabled: false },

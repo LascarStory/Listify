@@ -8,6 +8,7 @@ export const IDS = {
   cho: "00000000-0000-4000-8000-00000000000c",
   item: "00000000-0000-4000-8000-0000000000e1",
   expense: "00000000-0000-4000-8000-0000000000f1",
+  plan: "00000000-0000-4000-8000-0000000000c1",
   payment: "00000000-0000-4000-8000-0000000000d1",
   other: "00000000-0000-4000-8000-0000000000ff",
 } as const;
@@ -41,12 +42,24 @@ export function tripSnapshot(me: "ann" | "ben" = "ben", version = 1): Snapshot {
         checkedBy: [IDS.ann],
       },
     ],
+    plans: [
+      {
+        id: IDS.plan,
+        date: "2027-01-03",
+        time: "14:30",
+        title: "Pick up the car",
+        place: "Jeju Airport",
+        note: null,
+        createdBy: IDS.ann,
+      },
+    ],
     expenses: [
       {
         id: IDS.expense,
         label: "Hotel",
         amount: 9000,
         payerId: IDS.ann,
+        spentOn: "2027-01-01",
         split: { mode: "equal", memberIds: [IDS.ann, IDS.ben, IDS.cho] },
         shares: [
           { memberId: IDS.ann, amount: 3000 },

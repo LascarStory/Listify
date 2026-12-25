@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
@@ -8,8 +8,9 @@ import type { Actor } from "@/domain/permissions";
 
 import { currentUser } from "./auth";
 import { db } from "./db/client";
-import { device, member } from "./db/schema";
+import { device, member, trip } from "./db/schema";
 import { env } from "./env";
+import { activeMembers } from "./member-count";
 import { hashToken } from "./secrets";
 
 export type TripActor = Actor & { hasAccount: boolean };
@@ -17,7 +18,8 @@ export type TripActor = Actor & { hasAccount: boolean };
 const uuid = z.uuid();
 export const isUuid = (value: string) => uuid.safeParse(value).success;
 
-const cookieName = (tripId: string) => `listify_member_${tripId}`;
+const COOKIE_PREFIX = "listify_member_";
+const cookieName = (tripId: string) => `${COOKIE_PREFIX}${tripId}`;
 
 /** Remembers a guest on this browser. Only server actions and route handlers may call it. */
 export async function rememberDevice(tripId: string, secret: string) {
@@ -55,4 +57,34 @@ export async function resolveActor(tripId: string): Promise<TripActor | null> {
     .innerJoin(member, eq(member.id, device.memberId))
     .where(and(active, eq(device.secretHash, hashToken(secret))));
   return row ? { memberId: row.id, role: row.role, hasAccount: false } : null;
+}
+
+/**
+ * Whether this browser carries anything that could identify a member. When it
+ * does not, "sign in again" is the right answer rather than "you were removed".
+ */
+export async function hasIdentity(tripId: string): Promise<boolean> {
+  return (await cookies()).has(cookieName(tripId)) || (await currentUser()) !== null;
+}
+
+/** Trips this browser joined as a guest, so a guest can find them without the link. */
+export async function listGuestTrips() {
+  const secrets = (await cookies())
+    .getAll()
+    .filter((cookie) => cookie.name.startsWith(COOKIE_PREFIX))
+    .map((cookie) => hashToken(cookie.value));
+  if (secrets.length === 0) return [];
+  return db()
+    .select({
+      id: trip.id,
+      name: trip.name,
+      startDate: trip.startDate,
+      endDate: trip.endDate,
+      members: activeMembers,
+    })
+    .from(device)
+    .innerJoin(member, eq(member.id, device.memberId))
+    .innerJoin(trip, eq(trip.id, member.tripId))
+    .where(and(inArray(device.secretHash, secrets), isNull(member.removedAt)))
+    .orderBy(desc(trip.createdAt));
 }

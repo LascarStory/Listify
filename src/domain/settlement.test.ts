@@ -5,6 +5,7 @@ import {
   computeBalances,
   EXACT_SEARCH_LIMIT,
   minimalTransfers,
+  spendingByMember,
   type SettledExpense,
   type Transfer,
 } from "./settlement";
@@ -167,5 +168,23 @@ describe("minimalTransfers", () => {
 
   it("refuses balances that do not sum to zero", () => {
     expect(() => minimalTransfers(new Map([["a", 5]]))).toThrow(RangeError);
+  });
+});
+
+describe("spendingByMember", () => {
+  it("adds up what each person paid and what they used", () => {
+    const spending = spendingByMember([
+      {
+        payerId: "a",
+        amount: 100,
+        shares: [
+          { memberId: "a", amount: 40 },
+          { memberId: "b", amount: 60 },
+        ],
+      },
+      { payerId: "b", amount: 30, shares: [{ memberId: "a", amount: 30 }] },
+    ]);
+    expect(spending.get("a")).toEqual({ paid: 100, share: 70 });
+    expect(spending.get("b")).toEqual({ paid: 30, share: 60 });
   });
 });

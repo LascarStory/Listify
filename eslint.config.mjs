@@ -6,6 +6,10 @@ export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
   {
+    // `const { type: _, ...rest }` is how we leave a field out.
+    rules: { "@typescript-eslint/no-unused-vars": ["warn", { ignoreRestSiblings: true }] },
+  },
+  {
     // Business rules stay independent of the framework, the UI and the database.
     files: ["src/domain/**/*.ts"],
     ignores: ["**/*.test.ts"],

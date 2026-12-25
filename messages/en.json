@@ -1,7 +1,8 @@
 {
   "Meta": {
     "title": "Listify",
-    "description": "Plan a trip and settle up together, with one link."
+    "description": "Plan a trip and settle up together, with one link.",
+    "defaultTitle": "Listify · Plan together, settle up"
   },
   "Common": {
     "cancel": "Cancel",
@@ -14,13 +15,35 @@
     "left": "{name} (left)",
     "unknownMember": "Unknown",
     "language": "Language",
-    "home": "Listify home"
+    "home": "Listify home",
+    "share": "Share",
+    "copyFailed": "Could not copy",
+    "optional": "optional",
+    "privacy": "What we store",
+    "loading": "Loading",
+    "preferences": "Preferences"
   },
   "Home": {
     "headline": "From packing to settling up, with one link",
-    "intro": "Tick off what to bring together, split what you spent, and see who pays whom. Your friends do not need an account.",
+    "intro": "Plan the days and the packing together, split what you spent, and see who pays whom. Your friends do not need an account.",
     "start": "Create a trip",
-    "login": "Log in"
+    "login": "Log in",
+    "guestTrips": "Trips you are in",
+    "howTitle": "How it works",
+    "how": {
+      "invite": {
+        "title": "Send the link",
+        "body": "Create a trip and drop the invite link in your group chat. People pick a nickname and they are in."
+      },
+      "prepare": {
+        "title": "Get ready together",
+        "body": "Separate what everyone packs from what one person books, and fill in the days. You can see who still has something to do."
+      },
+      "settle": {
+        "title": "Settle up after",
+        "body": "Note what you spent and Listify works out the fewest transfers. Once the receiver confirms, you are done."
+      }
+    }
   },
   "Example": {
     "label": "Example of a trip screen",
@@ -38,7 +61,10 @@
     "settlement": "Settle up",
     "transfer": "{from} pays {to}",
     "from": "Junho",
-    "to": "Minji"
+    "to": "Minji",
+    "plan": "Day 1",
+    "planTime": "14:30",
+    "planTitle": "Pick up the rental car"
   },
   "Auth": {
     "loginTitle": "Log in",
@@ -61,8 +87,21 @@
       "passwordShort": "Use a password of at least 10 characters.",
       "closed": "New accounts cannot be created right now.",
       "rateLimited": "Too many attempts. Try again in a moment.",
-      "unknown": "That did not work. Try again in a moment."
-    }
+      "unknown": "That did not work. Try again in a moment.",
+      "wrongPassword": "That password is not right.",
+      "linkExpired": "This link was already used or has expired. Ask for a new one."
+    },
+    "show": "Show",
+    "hide": "Hide",
+    "showSecret": "Show what I typed",
+    "forgot": "Forgot your password?",
+    "forgotHelp": "This service does not send email. Ask the person who runs it for a reset link.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed. Your other devices are logged out.",
+    "resetTitle": "Choose a new password",
+    "resetDone": "Your password was changed. Log in with the new one."
   },
   "Trips": {
     "title": "My trips",
@@ -74,12 +113,12 @@
     "namePlaceholder": "e.g. Jeju, 3 days",
     "startDate": "Start date",
     "endDate": "End date",
-    "optional": "optional",
     "currency": "Currency",
     "currencyHint": "This cannot be changed later.",
     "create": "Create trip",
     "errors": {
-      "invalid": "Enter a name, and make sure the end date is not before the start date."
+      "invalid": "Enter a name, and make sure the end date is not before the start date.",
+      "rateLimited": "You created too many trips. Try again in an hour."
     }
   },
   "Join": {
@@ -93,18 +132,20 @@
       "limit_reached": "This trip is full.",
       "not_found": "This invite link no longer works. Ask for a new one.",
       "rate_limited": "Too many attempts. Try again in a moment."
-    }
+    },
+    "preview": "Packing, plans and costs in one place. Join without an account.",
+    "haveAccount": "Already have an account? Log in"
   },
   "Recover": {
     "title": "Continue in {trip}",
     "intro": "You will continue as {nickname} on this device. This link works once.",
-    "submit": "Continue as {nickname}",
+    "submit": "Continue on this device",
     "invalidTitle": "This link cannot be used",
     "invalid": "It was already used or has expired. Create a new one on your original device."
   },
   "NoAccess": {
     "title": "You need an invite link",
-    "description": "Only members can see this trip. Ask the person who created it for an invite link."
+    "description": "Only members can see this trip. Ask the person who created it for an invite link, or log in if you joined with an account."
   },
   "Trip": {
     "members": "{count, plural, one {# person} other {# people}}",
@@ -113,7 +154,8 @@
       "checklist": "Checklist",
       "expenses": "Expenses",
       "settle": "Settle up",
-      "group": "Group"
+      "group": "Group",
+      "schedule": "Schedule"
     },
     "sync": {
       "saved": "All changes saved",
@@ -123,9 +165,11 @@
     },
     "ended": {
       "removedTitle": "You are no longer in this trip",
-      "removed": "The person who created it removed you.",
+      "removed": "You need an invite link to join again.",
       "deletedTitle": "This trip was deleted",
-      "deleted": "It no longer exists."
+      "deleted": "It no longer exists.",
+      "signed_outTitle": "Please log in again",
+      "signed_out": "Your session ended. Unsaved changes stay on this device and are sent once you log in."
     },
     "rejected": {
       "invalid": "That change could not be saved. Try again.",
@@ -134,14 +178,12 @@
       "nickname_taken": "Someone already uses that nickname.",
       "limit_reached": "Nothing more can be added. The limit has been reached.",
       "split_invalid": "The split does not add up to the total.",
-      "member_has_history": "A member with expenses cannot be removed.",
-      "rate_limited": "Too many requests. Try again in a moment.",
-      "dismiss": "Dismiss"
+      "rate_limited": "Too many requests. Try again in a moment."
     }
   },
   "Checklist": {
     "progress": "{done} of {total} finished by everyone",
-    "empty": "Nothing here yet. Add your first item below.",
+    "empty": "Nothing here yet. Add your first item above.",
     "noDate": "No date",
     "addLabel": "New item",
     "addPlaceholder": "e.g. Pack passport",
@@ -175,11 +217,18 @@
     "aiNotice": "Your description and the trip’s name, dates and group size are sent to Anthropic.",
     "preview": "{count, plural, one {# item} other {# items}} to add",
     "previewEmpty": "No items found to add.",
-    "addSelected": "Add {count, plural, one {# item} other {# items}}"
+    "addSelected": "Add {count, plural, one {# item} other {# items}}",
+    "mineOnly": "Only mine",
+    "mineDone": "You have nothing left to do.",
+    "doneMembers": "Done",
+    "waitingMembers": "Not yet",
+    "nobody": "Nobody",
+    "deleteTitle": "Delete ‘{text}’?",
+    "deleteBody": "Everyone’s ticks on it are erased too. This cannot be undone."
   },
   "Expenses": {
     "total": "Total spent",
-    "empty": "No expenses yet.",
+    "empty": "No expenses yet. Note who paid, and settling up is worked out for you.",
     "add": "Add expense",
     "paidBy": "Paid by {name}",
     "sharedBy": "split {count, plural, one {with # person} other {between # people}}",
@@ -197,7 +246,6 @@
     "who": "Split between",
     "weightOf": "Ratio for {name}",
     "amountOf": "Amount for {name}",
-    "share": "{name} owes",
     "remaining": "{amount} left to assign",
     "over": "{amount} too much",
     "errors": {
@@ -205,7 +253,15 @@
       "amount": "Enter a valid amount.",
       "members": "Pick at least one person to split with.",
       "sum": "The amounts must add up to the total."
-    }
+    },
+    "myShare": "Your share {amount}",
+    "noDate": "No date",
+    "date": "Date",
+    "detail": "Expense",
+    "shares": "Each person’s share",
+    "addedBy": "Added by {name}",
+    "deleteTitle": "Delete ‘{label}’?",
+    "deleteBody": "Everyone’s balance changes. This cannot be undone."
   },
   "Settle": {
     "transfersTitle": "Transfers left",
@@ -222,7 +278,14 @@
     "sent": "Waiting for confirmation",
     "confirmed": "Confirmed",
     "confirm": "I got it",
-    "undo": "Remove record"
+    "undo": "Remove record",
+    "markDone": "Mark as done",
+    "copySummary": "Copy summary",
+    "summaryTitle": "[{trip}] Transfers left",
+    "summaryLine": "{from} → {to} {amount}",
+    "spending": "Paid {paid} · share {share}",
+    "undoTitle": "Remove this payment?",
+    "undoBody": "The amount goes back to the transfers left."
   },
   "Group": {
     "inviteTitle": "Invite",
@@ -251,8 +314,17 @@
     "settingsTitle": "Trip settings",
     "deleteTrip": "Delete trip",
     "deleteTitle": "Delete this trip?",
-    "deleteBody": "The checklist, expenses and payments are all erased. This cannot be undone.",
-    "accountTitle": "Account"
+    "deleteBody": "The checklist, schedule, expenses and payments are all erased. This cannot be undone.",
+    "nudgeTitle": "Invite your group",
+    "shareTitle": "Join {trip}",
+    "exportTitle": "Download",
+    "exportIntro": "Get the expenses and everyone’s share as a file for your spreadsheet.",
+    "exportButton": "Download expenses (CSV)",
+    "leaveTitle": "Leave trip",
+    "leave": "Leave trip",
+    "leaveConfirm": "Leave this trip?",
+    "leaveBody": "You will no longer see this trip. Its expenses and payments stay.",
+    "activityMore": "Show more"
   },
   "Activity": {
     "trip_update": "{name} changed the trip details",
@@ -270,7 +342,11 @@
     "expense_delete": "{name} deleted the expense ‘{subject}’",
     "payment_record": "{name} recorded a payment of {subject}",
     "payment_confirm": "{name} confirmed receiving {subject}",
-    "payment_delete": "{name} removed a payment record of {subject}"
+    "payment_delete": "{name} removed a payment record of {subject}",
+    "member_leave": "{subject} left",
+    "plan_add": "{name} added the plan ‘{subject}’",
+    "plan_update": "{name} edited the plan ‘{subject}’",
+    "plan_delete": "{name} deleted the plan ‘{subject}’"
   },
   "NotFound": {
     "title": "Page not found",
@@ -281,5 +357,87 @@
     "title": "This screen could not be loaded",
     "description": "Try again in a moment.",
     "retry": "Try again"
+  },
+  "Account": {
+    "title": "Account",
+    "deleteTitle": "Delete account",
+    "delete": "Delete account",
+    "deleteIntro": "{count, plural, =0 {Deleting your account also takes you out of the trips you joined.} one {The trip you created will also disappear for everyone in it.} other {The # trips you created will also disappear for everyone in them.}}",
+    "deleteConfirmTitle": "Delete your account?",
+    "deleteBody": "This cannot be undone. Your nickname stays on expenses in other people’s trips. Enter your password to continue."
+  },
+  "Schedule": {
+    "empty": "No plans yet. Note where you are going, and when.",
+    "count": "{count, plural, one {# plan} other {# plans}}",
+    "add": "Add plan",
+    "day": "Day {number}",
+    "today": "Today",
+    "addToDay": "+ Add a plan for this day",
+    "noTime": "All day",
+    "openMap": "open map in a new window",
+    "edit": "Edit {title}",
+    "addTitle": "Add plan",
+    "editTitle": "Edit plan",
+    "title": "What is it?",
+    "titlePlaceholder": "e.g. Pick up the rental car",
+    "date": "Date",
+    "time": "Time",
+    "place": "Place",
+    "placePlaceholder": "e.g. Jeju Airport",
+    "note": "Note",
+    "deleteTitle": "Delete ‘{title}’?",
+    "deleteBody": "It disappears for everyone and cannot be undone."
+  },
+  "Export": {
+    "date": "Date",
+    "label": "What for",
+    "payer": "Paid by",
+    "amount": "Amount ({currency})",
+    "share": "{name}’s share"
+  },
+  "Privacy": {
+    "title": "What we store",
+    "intro": "What this service keeps, and where. It has no ads and no analytics.",
+    "account": {
+      "title": "If you create an account",
+      "body": "Your name, email address and a hashed password. To manage your login, the IP address and browser you used are kept until that login ends."
+    },
+    "guest": {
+      "title": "If you join with a link",
+      "body": "Only your nickname. A cookie in your browser is how we recognise you."
+    },
+    "trip": {
+      "title": "What you write in a trip",
+      "body": "Checklists, plans, expenses, payments and recent activity are visible to members only. Anyone with the invite link can see the trip’s name and join."
+    },
+    "browser": {
+      "title": "What stays on your device",
+      "body": "A login or member cookie, your language, and changes that could not be sent yet because you were offline."
+    },
+    "ai": {
+      "title": "AI drafts",
+      "body": "Only when you ask for an AI checklist draft, your description and the trip’s name, dates and group size are sent to Anthropic. Otherwise nothing is."
+    },
+    "erase": {
+      "title": "How to erase it",
+      "body": "The organiser can delete a trip, and you can delete your account on the account page. Deleted data stays in the daily backups for a while, until those expire."
+    }
+  },
+  "Install": {
+    "button": "Install app",
+    "title": "Install the app",
+    "intro": "Keep it on your home screen or desktop and open it like any other app.",
+    "insecure": "This address starts with http, and browsers only install apps from https. Ask whoever runs this service for the https address.",
+    "other": "Look for ‘Install app’, ‘Add to Home screen’ or ‘Add to Dock’ in your browser’s menu. If there is none, open this page in Chrome, Edge or Safari.",
+    "ios": {
+      "share": "Tap the browser’s Share button.",
+      "add": "Tap ‘Add to Home Screen’.",
+      "open": "Open Listify from the home screen. If you have an account, log in once more.",
+      "guest": "If you joined with a link, first create a link under ‘Use another device’ in the Group tab, copy it, and paste it on the app’s first screen. iPhones keep the app’s login apart from the browser’s."
+    },
+    "openLink": "Open a link you received",
+    "openLinkHint": "Paste an invite link, or a link for another device.",
+    "openLinkInvalid": "That is not an invite or continue link for this service.",
+    "openLinkSubmit": "Open"
   }
 }

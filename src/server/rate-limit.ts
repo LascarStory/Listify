@@ -12,7 +12,11 @@ const MINUTE = 60_000;
 export const RATE_LIMITS = {
   command: { max: 240, windowMs: MINUTE },
   auth: { max: 10, windowMs: MINUTE },
-  join: { max: 10, windowMs: MINUTE },
+  /** Per account, whatever address the attempts come from. */
+  password: { max: 20, windowMs: 15 * MINUTE },
+  createTrip: { max: 30, windowMs: 60 * MINUTE },
+  // A whole group often joins at once from the same Wi-Fi.
+  join: { max: 60, windowMs: MINUTE },
   recover: { max: 10, windowMs: MINUTE },
   draft: { max: 10, windowMs: 60 * MINUTE },
   eventStream: { max: 60, windowMs: MINUTE },

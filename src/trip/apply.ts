@@ -1,4 +1,4 @@
-import { can } from "@/domain/permissions";
+import { can, confirmsOnRecord } from "@/domain/permissions";
 import { splitAmount, SplitError } from "@/domain/split";
 
 import type { Command } from "./commands";
@@ -62,6 +62,29 @@ export function applyCommand(snapshot: Snapshot, command: Command, now: string):
         ),
       };
 
+    case "plan.add": {
+      const { type: _, ...plan } = command;
+      if (snapshot.plans.some((existing) => existing.id === plan.id)) return snapshot;
+      return { ...snapshot, plans: [...snapshot.plans, { ...plan, createdBy: me }] };
+    }
+
+    case "plan.update": {
+      const { type: _, planId, ...fields } = command;
+      return {
+        ...snapshot,
+        plans: snapshot.plans.map((plan) => (plan.id === planId ? { ...plan, ...fields } : plan)),
+      };
+    }
+
+    case "plan.delete":
+      return {
+        ...snapshot,
+        plans: snapshot.plans.filter(
+          (plan) =>
+            plan.id !== command.planId || !can(actor, "plan.delete", { createdBy: plan.createdBy }),
+        ),
+      };
+
     case "expense.add":
     case "expense.update": {
       const expenseId = command.type === "expense.add" ? command.id : command.expenseId;
@@ -80,6 +103,7 @@ export function applyCommand(snapshot: Snapshot, command: Command, now: string):
         label: command.label,
         amount: command.amount,
         payerId: command.payerId,
+        spentOn: command.spentOn,
         split: command.split,
         shares,
         createdBy: existing?.createdBy ?? me,
@@ -101,7 +125,7 @@ export function applyCommand(snapshot: Snapshot, command: Command, now: string):
 
     case "payment.record": {
       if (snapshot.payments.some((payment) => payment.id === command.id)) return snapshot;
-      const confirmed = snapshot.me.role === "owner" || command.toId === me;
+      const confirmed = confirmsOnRecord(actor, command);
       return {
         ...snapshot,
         payments: [

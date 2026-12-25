@@ -7,13 +7,15 @@ import { TripStore, type StoreDeps } from "./store";
 
 const check: Command = { type: "item.check", itemId: IDS.item, checked: true };
 
+const QUEUE_KEY = `listify:queue:${IDS.trip}:${IDS.ben}`;
+
 /** A pretend server: it applies checks from "ben" and counts versions. */
 function harness(options: { saved?: string } = {}) {
   let server: Snapshot = tripSnapshot("ben");
   const seen: string[] = [];
   const timers: (() => void)[] = [];
   const saved = new Map<string, string>();
-  if (options.saved) saved.set(`listify:queue:${IDS.trip}`, options.saved);
+  if (options.saved) saved.set(QUEUE_KEY, options.saved);
   let nextId = 0;
 
   const respond = {
@@ -98,7 +100,7 @@ describe("TripStore", () => {
     await vi.waitFor(() => expect(h.timers).toHaveLength(1));
     expect(h.store.getState()).toMatchObject({ unsent: 1, connected: false });
     expect(h.myCheck()).toBe(true);
-    expect(h.saved.get(`listify:queue:${IDS.trip}`)).toContain("item.check");
+    expect(h.saved.get(QUEUE_KEY)).toContain("item.check");
 
     h.respond.command = working;
     h.timers[0]!();
@@ -221,11 +223,12 @@ describe("TripStore", () => {
   });
 
   it.each([
-    [403, "removed"],
-    [404, "deleted"],
-  ] as const)("ends when the snapshot answers %i", async (status, ended) => {
+    [403, "forbidden", "removed"],
+    [404, "not_found", "deleted"],
+    [401, "signed_out", "signed_out"],
+  ] as const)("ends when the snapshot answers %i %s", async (status, error, ended) => {
     const h = harness();
-    h.respond.snapshot = async () => new Response(null, { status });
+    h.respond.snapshot = async () => Response.json({ error }, { status });
     await h.store.refresh();
     expect(h.store.getState().ended).toBe(ended);
 
@@ -233,6 +236,49 @@ describe("TripStore", () => {
     expect(h.store.getState().unsent).toBe(0);
     await h.store.refresh();
     expect(h.fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([403, 404, 200])(
+    "does not believe a %i page that is not from our server",
+    async (status) => {
+      const h = harness();
+      h.respond.snapshot = async () => new Response("<html>proxy</html>", { status });
+      await h.store.refresh();
+      expect(h.store.getState()).toMatchObject({ ended: null, connected: false });
+
+      h.respond.command = async () => new Response("<html>proxy</html>", { status });
+      h.store.dispatch(check);
+      await vi.waitFor(() => expect(h.timers).toHaveLength(1));
+      expect(h.store.getState()).toMatchObject({ unsent: 1, rejected: null });
+    },
+  );
+
+  it("keeps unsent changes when the login ended", async () => {
+    const h = harness();
+    h.respond.command = async () => Response.json({ error: "signed_out" }, { status: 401 });
+    h.store.dispatch(check);
+    await vi.waitFor(() => expect(h.store.getState().ended).toBe("signed_out"));
+    expect(h.saved.get(QUEUE_KEY)).toContain("item.check");
+  });
+
+  it("leaves the unsent changes of another tab alone", async () => {
+    const h = harness();
+    const other = { id: IDS.other, command: check, at: "2027-01-01T00:00:00Z" };
+    h.saved.set(QUEUE_KEY, JSON.stringify([other]));
+    h.store.dispatch(check);
+    await h.settle();
+    expect(JSON.parse(h.saved.get(QUEUE_KEY)!)).toEqual([other]);
+  });
+
+  it("schedules one retry however many changes pile up", async () => {
+    const h = harness();
+    h.respond.command = () => Promise.reject(new TypeError("offline"));
+    for (let i = 0; i < 4; i++) {
+      h.store.dispatch(check);
+      await vi.waitFor(() => expect(h.fetchMock).toHaveBeenCalledTimes(i + 1));
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    expect(h.timers).toHaveLength(1);
   });
 
   it("ends when the trip is deleted from here", async () => {

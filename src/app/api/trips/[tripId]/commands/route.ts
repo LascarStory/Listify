@@ -1,6 +1,6 @@
-import { resolveActor } from "@/server/actor";
+import { hasIdentity, resolveActor } from "@/server/actor";
 import { execute, Rejected } from "@/server/execute";
-import { isSameOrigin, rejection } from "@/server/http";
+import { isSameOrigin, readJson, rejection, signedOut } from "@/server/http";
 import { allow } from "@/server/rate-limit";
 import { envelopeSchema } from "@/trip/commands";
 
@@ -12,10 +12,10 @@ export async function POST(
 
   const { tripId } = await params;
   const actor = await resolveActor(tripId);
-  if (!actor) return rejection("forbidden");
+  if (!actor) return (await hasIdentity(tripId)) ? rejection("forbidden") : signedOut();
   if (!allow("command", actor.memberId)) return rejection("rate_limited");
 
-  const envelope = envelopeSchema.safeParse(await request.json().catch(() => null));
+  const envelope = envelopeSchema.safeParse(await readJson(request));
   if (!envelope.success) return rejection("invalid");
 
   try {

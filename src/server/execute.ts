@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, count, eq, isNull, ne, sql } from "drizzle-orm";
 
-import { can, type Action, type Actor, type Subject } from "@/domain/permissions";
+import { can, confirmsOnRecord, type Action, type Actor, type Subject } from "@/domain/permissions";
 import { splitAmount, SplitError } from "@/domain/split";
 import {
   LIMITS,
@@ -11,6 +11,8 @@ import {
   type Rejection,
   type SplitSpec,
 } from "@/trip/commands";
+
+import type { ActivityType } from "@/trip/snapshot";
 
 import { db, type Transaction } from "./db/client";
 import {
@@ -23,6 +25,7 @@ import {
   itemCheck,
   member,
   payment,
+  plan,
   trip,
 } from "./db/schema";
 import { publish } from "./pubsub";
@@ -84,15 +87,21 @@ export async function execute(tripId: string, actor: Actor, envelope: Envelope):
 
     if (command.type === "trip.delete") return { version: locked.version + 1, deleted: true };
 
-    // Adding several items at once reads differently in the feed than adding one.
-    const type =
-      command.type === "item.add" && command.items.length > 1 ? "item.add_many" : command.type;
+    const type = activityType(command, actor);
     await tx.insert(activity).values({ tripId, memberId: actor.memberId, type, subject });
     return { version: await bumpVersion(tx, tripId), deleted: false };
   });
 
   publish(tripId, outcome.version);
   return outcome;
+}
+
+/** Some commands read differently in the feed depending on what was in them. */
+function activityType(command: Command, actor: Actor): ActivityType {
+  if (command.type === "item.add" && command.items.length > 1) return "item.add_many";
+  if (command.type === "member.remove" && command.memberId === actor.memberId)
+    return "member.leave";
+  return command.type;
 }
 
 export async function bumpVersion(tx: Transaction, tripId: string): Promise<number> {
@@ -134,6 +143,15 @@ async function findItem(ctx: Context, itemId: string) {
     .select()
     .from(item)
     .where(and(eq(item.id, itemId), eq(item.tripId, ctx.tripId)));
+  if (!row) throw new Rejected("not_found");
+  return row;
+}
+
+async function findPlan(ctx: Context, planId: string) {
+  const [row] = await ctx.tx
+    .select()
+    .from(plan)
+    .where(and(eq(plan.id, planId), eq(plan.tripId, ctx.tripId)));
   if (!row) throw new Rejected("not_found");
   return row;
 }
@@ -182,6 +200,14 @@ async function writeShares(ctx: Context, expenseId: string, amount: number, spli
   await ctx.tx.insert(expenseShare).values(shares.map((share) => ({ expenseId, ...share })));
 }
 
+/** Takes away a member's access. Their name stays on past expenses and payments. */
+export async function endMembership(tx: Transaction, memberId: string) {
+  await tx.update(member).set({ removedAt: new Date() }).where(eq(member.id, memberId));
+  await tx.delete(device).where(eq(device.memberId, memberId));
+  await tx.delete(itemCheck).where(eq(itemCheck.memberId, memberId));
+  await tx.update(item).set({ assigneeId: null }).where(eq(item.assigneeId, memberId));
+}
+
 const handlers: { [T in Command["type"]]: Handler<T> } = {
   "trip.update": async (ctx, { details }) => {
     authorize(ctx, "trip.update");
@@ -221,16 +247,13 @@ const handlers: { [T in Command["type"]]: Handler<T> } = {
   },
 
   "member.remove": async (ctx, { memberId }) => {
-    authorize(ctx, "member.remove");
+    authorize(ctx, "member.remove", { memberIds: [memberId] });
     const target = (await membersOf(ctx)).find((m) => m.id === memberId && m.removedAt === null);
     if (!target) throw new Rejected("not_found");
     // The owner cannot be removed: every trip keeps exactly one.
     if (target.role === "owner") throw new Rejected("forbidden");
 
-    await ctx.tx.update(member).set({ removedAt: new Date() }).where(eq(member.id, memberId));
-    await ctx.tx.delete(device).where(eq(device.memberId, memberId));
-    await ctx.tx.delete(itemCheck).where(eq(itemCheck.memberId, memberId));
-    await ctx.tx.update(item).set({ assigneeId: null }).where(eq(item.assigneeId, memberId));
+    await endMembership(ctx.tx, memberId);
     return target.nickname;
   },
 
@@ -277,7 +300,37 @@ const handlers: { [T in Command["type"]]: Handler<T> } = {
     return row.text;
   },
 
-  "expense.add": async (ctx, { id, label, amount, payerId, split }) => {
+  "plan.add": async (ctx, { type: _, ...fields }) => {
+    authorize(ctx, "plan.add");
+    const [existing] = await ctx.tx
+      .select({ total: count() })
+      .from(plan)
+      .where(eq(plan.tripId, ctx.tripId));
+    if (existing!.total >= LIMITS.plans) throw new Rejected("limit_reached");
+    const inserted = await ctx.tx
+      .insert(plan)
+      .values({ ...fields, tripId: ctx.tripId, createdBy: ctx.actor.memberId })
+      .onConflictDoNothing()
+      .returning({ id: plan.id });
+    if (inserted.length === 0) throw new Rejected("invalid");
+    return fields.title;
+  },
+
+  "plan.update": async (ctx, { type: _, planId, ...fields }) => {
+    authorize(ctx, "plan.update");
+    await findPlan(ctx, planId);
+    await ctx.tx.update(plan).set(fields).where(eq(plan.id, planId));
+    return fields.title;
+  },
+
+  "plan.delete": async (ctx, { planId }) => {
+    const row = await findPlan(ctx, planId);
+    authorize(ctx, "plan.delete", { createdBy: row.createdBy });
+    await ctx.tx.delete(plan).where(eq(plan.id, planId));
+    return row.title;
+  },
+
+  "expense.add": async (ctx, { id, label, amount, payerId, spentOn, split }) => {
     authorize(ctx, "expense.add");
     const [existing] = await ctx.tx
       .select({ total: count() })
@@ -294,6 +347,7 @@ const handlers: { [T in Command["type"]]: Handler<T> } = {
         label,
         amount,
         payerId,
+        spentOn,
         split,
         createdBy: ctx.actor.memberId,
       })
@@ -305,7 +359,7 @@ const handlers: { [T in Command["type"]]: Handler<T> } = {
     return label;
   },
 
-  "expense.update": async (ctx, { expenseId, label, amount, payerId, split }) => {
+  "expense.update": async (ctx, { expenseId, label, amount, payerId, spentOn, split }) => {
     const row = await findExpense(ctx, expenseId);
     authorize(ctx, "expense.update", { createdBy: row.createdBy, memberIds: [row.payerId] });
     // Members who left stay valid here so an old expense can still be corrected.
@@ -313,7 +367,7 @@ const handlers: { [T in Command["type"]]: Handler<T> } = {
 
     await ctx.tx
       .update(expense)
-      .set({ label, amount, payerId, split })
+      .set({ label, amount, payerId, spentOn, split })
       .where(eq(expense.id, expenseId));
     await writeShares(ctx, expenseId, amount, split);
     return label;
@@ -331,8 +385,13 @@ const handlers: { [T in Command["type"]]: Handler<T> } = {
     authorize(ctx, "payment.record", { memberIds: [fromId, toId] });
     await requireMembers(ctx, [fromId, toId], true);
 
-    // Money is only "confirmed" once the person receiving it (or the owner) says so.
-    const confirmed = can(ctx.actor, "payment.confirm", { memberIds: [toId] });
+    const [existing] = await ctx.tx
+      .select({ total: count() })
+      .from(payment)
+      .where(eq(payment.tripId, ctx.tripId));
+    if (existing!.total >= LIMITS.payments) throw new Rejected("limit_reached");
+
+    const confirmed = confirmsOnRecord(ctx.actor, { fromId, toId });
     const inserted = await ctx.tx
       .insert(payment)
       .values({

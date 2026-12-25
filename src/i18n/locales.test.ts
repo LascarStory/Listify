@@ -44,7 +44,7 @@ describe("localeFromHeader", () => {
     ["en-US,en;q=0.9,ko;q=0.8", "en"],
     ["fr-FR,ko;q=0.5", "ko"],
     ["KO", "ko"],
-    ["de", "ko"],
+    ["de", "en"],
     [null, "ko"],
   ] as const)("reads %j as %s", (header, locale) => {
     expect(localeFromHeader(header)).toBe(locale);

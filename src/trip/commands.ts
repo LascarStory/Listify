@@ -20,6 +20,11 @@ export const LIMITS = {
   members: 50,
   items: 500,
   expenses: 500,
+  payments: 1000,
+  plans: 300,
+  planTitle: 100,
+  planPlace: 100,
+  planNote: 500,
   itemsPerCommand: 100,
   draftPrompt: 300,
 } as const;
@@ -64,10 +69,34 @@ const split = z.discriminatedUnion("mode", [
   }),
 ]);
 
+/** Text that may be left out. An empty field is stored as null. */
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .normalize("NFC")
+    .max(max)
+    .transform((value) => value || null)
+    .nullable();
+
+const planFields = {
+  date: z.iso.date(),
+  /** Local time where the trip is, as "14:30". Null when only the day is known. */
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .nullable(),
+  title: text(LIMITS.planTitle),
+  place: optionalText(LIMITS.planPlace),
+  note: optionalText(LIMITS.planNote),
+};
+
 const expenseFields = {
   label: text(LIMITS.expenseLabel),
   amount,
   payerId: id,
+  /** The day the money was spent. */
+  spentOn: date.default(null),
   split,
 };
 
@@ -91,6 +120,9 @@ export const commandSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("item.delete"), itemId: id }),
   z.object({ type: z.literal("item.check"), itemId: id, checked: z.boolean() }),
+  z.object({ type: z.literal("plan.add"), id, ...planFields }),
+  z.object({ type: z.literal("plan.update"), planId: id, ...planFields }),
+  z.object({ type: z.literal("plan.delete"), planId: id }),
   z.object({ type: z.literal("expense.add"), id, ...expenseFields }),
   z.object({ type: z.literal("expense.update"), expenseId: id, ...expenseFields }),
   z.object({ type: z.literal("expense.delete"), expenseId: id }),
@@ -115,7 +147,6 @@ export const REJECTIONS = [
   "nickname_taken",
   "limit_reached",
   "split_invalid",
-  "member_has_history",
   "rate_limited",
 ] as const;
 export type Rejection = (typeof REJECTIONS)[number];

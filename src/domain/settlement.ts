@@ -26,6 +26,23 @@ export function computeBalances(
   return balances;
 }
 
+export type Spending = { paid: number; share: number };
+
+/** What each member paid up front and what their part of the costs is: the "why" behind a balance. */
+export function spendingByMember(expenses: readonly SettledExpense[]): Map<string, Spending> {
+  const result = new Map<string, Spending>();
+  const of = (memberId: string) => {
+    let entry = result.get(memberId);
+    if (!entry) result.set(memberId, (entry = { paid: 0, share: 0 }));
+    return entry;
+  };
+  for (const expense of expenses) {
+    of(expense.payerId).paid += expense.amount;
+    for (const share of expense.shares) of(share.memberId).share += share.amount;
+  }
+  return result;
+}
+
 /** Above this many unsettled members the exact search is too slow, so we approximate. */
 export const EXACT_SEARCH_LIMIT = 14;
 

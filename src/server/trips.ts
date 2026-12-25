@@ -10,6 +10,7 @@ import type { SessionUser } from "./auth";
 import { db } from "./db/client";
 import { activity, device, member, recovery, trip } from "./db/schema";
 import { activeMemberCount, bumpVersion, Rejected } from "./execute";
+import { activeMembers } from "./member-count";
 import { publish } from "./pubsub";
 import { hashToken, newToken } from "./secrets";
 
@@ -45,10 +46,7 @@ export async function listTrips(userId: string) {
       startDate: trip.startDate,
       endDate: trip.endDate,
       role: member.role,
-      members: sql<number>`(
-        select count(*)::int from ${member} as m
-        where m.trip_id = ${trip.id} and m.removed_at is null
-      )`,
+      members: activeMembers,
     })
     .from(member)
     .innerJoin(trip, eq(trip.id, member.tripId))

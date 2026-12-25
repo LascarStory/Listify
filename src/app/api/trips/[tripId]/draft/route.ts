@@ -1,9 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
-import { resolveActor } from "@/server/actor";
+import { hasIdentity, resolveActor } from "@/server/actor";
 import { draftChecklist } from "@/server/ai-draft";
-import { isSameOrigin, rejection } from "@/server/http";
+import { isSameOrigin, readJson, rejection, signedOut } from "@/server/http";
 import { allow } from "@/server/rate-limit";
 import { loadSnapshot } from "@/server/snapshot";
 import { LIMITS } from "@/trip/commands";
@@ -19,9 +19,9 @@ export async function POST(
 
   const { tripId } = await params;
   const actor = await resolveActor(tripId);
-  if (!actor) return rejection("forbidden");
+  if (!actor) return (await hasIdentity(tripId)) ? rejection("forbidden") : signedOut();
 
-  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  const body = bodySchema.safeParse(await readJson(request));
   if (!body.success) return rejection("invalid");
 
   const snapshot = await loadSnapshot(tripId, actor);

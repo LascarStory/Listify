@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { itemProgress, MAX_ITEM_TEXT, parseMarkdownChecklist } from "./checklist";
+import { isWaitingFor, itemProgress, MAX_ITEM_TEXT, parseMarkdownChecklist } from "./checklist";
 
 describe("itemProgress", () => {
   const members = ["a", "b", "c"];
@@ -58,5 +58,21 @@ describe("parseMarkdownChecklist", () => {
   it("cuts overlong items", () => {
     const [item] = parseMarkdownChecklist(`- ${"가".repeat(MAX_ITEM_TEXT + 50)}`);
     expect(item?.text).toHaveLength(MAX_ITEM_TEXT);
+  });
+});
+
+describe("isWaitingFor", () => {
+  const item = { checkedBy: [] as string[], assigneeId: null as string | null };
+
+  it("waits for me until I have done my own part", () => {
+    expect(isWaitingFor({ ...item, kind: "each", checkedBy: ["ben"] }, "me")).toBe(true);
+    expect(isWaitingFor({ ...item, kind: "each", checkedBy: ["me"] }, "me")).toBe(false);
+  });
+
+  it("waits for me on a shared task only while it is open and not somebody else's", () => {
+    expect(isWaitingFor({ ...item, kind: "one" }, "me")).toBe(true);
+    expect(isWaitingFor({ ...item, kind: "one", assigneeId: "me" }, "me")).toBe(true);
+    expect(isWaitingFor({ ...item, kind: "one", assigneeId: "ben" }, "me")).toBe(false);
+    expect(isWaitingFor({ ...item, kind: "one", checkedBy: ["ben"] }, "me")).toBe(false);
   });
 });

@@ -1,7 +1,8 @@
 {
   "Meta": {
     "title": "Listify",
-    "description": "여행 준비부터 정산까지, 링크 하나로 함께 끝내세요."
+    "description": "여행 준비부터 정산까지, 링크 하나로 함께 끝내세요.",
+    "defaultTitle": "Listify · 여행 준비부터 정산까지"
   },
   "Common": {
     "cancel": "취소",
@@ -14,13 +15,35 @@
     "left": "{name} (나감)",
     "unknownMember": "알 수 없음",
     "language": "언어",
-    "home": "Listify 홈"
+    "home": "Listify 홈",
+    "share": "공유",
+    "copyFailed": "복사하지 못했습니다",
+    "optional": "선택",
+    "privacy": "저장하는 정보",
+    "loading": "불러오는 중",
+    "preferences": "설정"
   },
   "Home": {
     "headline": "여행 준비부터 정산까지, 링크 하나로",
-    "intro": "준비물을 함께 챙기고, 쓴 돈을 나누고, 누가 누구에게 보낼지까지 한곳에서 정리합니다. 친구들은 가입하지 않아도 됩니다.",
+    "intro": "준비물과 일정을 함께 챙기고, 쓴 돈을 나누고, 누가 누구에게 보낼지까지 한곳에서 정리합니다. 친구들은 가입하지 않아도 됩니다.",
     "start": "모임 만들기",
-    "login": "로그인"
+    "login": "로그인",
+    "guestTrips": "참여 중인 모임",
+    "howTitle": "이렇게 씁니다",
+    "how": {
+      "invite": {
+        "title": "링크를 보냅니다",
+        "body": "모임을 만들고 초대 링크를 단체 채팅방에 올리세요. 받은 사람은 닉네임만 정하면 들어옵니다."
+      },
+      "prepare": {
+        "title": "함께 준비합니다",
+        "body": "각자 챙길 것과 한 명만 하면 되는 일을 나누고, 날짜별 일정을 채웁니다. 누가 아직 안 챙겼는지 바로 보입니다."
+      },
+      "settle": {
+        "title": "돌아와서 정산합니다",
+        "body": "쓴 돈을 적어 두면 가장 적은 횟수의 송금으로 정리합니다. 받은 사람이 확인하면 끝입니다."
+      }
+    }
   },
   "Example": {
     "label": "모임 화면 예시",
@@ -38,7 +61,10 @@
     "settlement": "정산",
     "transfer": "{from} 님이 {to} 님에게",
     "from": "준호",
-    "to": "민지"
+    "to": "민지",
+    "plan": "첫날 일정",
+    "planTime": "14:30",
+    "planTitle": "렌터카 인수"
   },
   "Auth": {
     "loginTitle": "로그인",
@@ -61,8 +87,21 @@
       "passwordShort": "비밀번호는 10자 이상이어야 합니다.",
       "closed": "지금은 새 계정을 만들 수 없습니다.",
       "rateLimited": "시도가 너무 많습니다. 잠시 후 다시 해 주세요.",
-      "unknown": "처리하지 못했습니다. 잠시 후 다시 해 주세요."
-    }
+      "unknown": "처리하지 못했습니다. 잠시 후 다시 해 주세요.",
+      "wrongPassword": "비밀번호가 맞지 않습니다.",
+      "linkExpired": "이미 사용했거나 만료된 링크입니다. 새 링크를 요청해 주세요."
+    },
+    "show": "보기",
+    "hide": "숨기기",
+    "showSecret": "입력한 글자 보기",
+    "forgot": "비밀번호를 잊으셨나요?",
+    "forgotHelp": "이 서비스는 메일을 보내지 않습니다. 서비스를 운영하는 사람에게 재설정 링크를 요청해 주세요.",
+    "currentPassword": "지금 비밀번호",
+    "newPassword": "새 비밀번호",
+    "changePassword": "비밀번호 바꾸기",
+    "passwordChanged": "비밀번호를 바꿨습니다. 다른 기기에서는 로그아웃됩니다.",
+    "resetTitle": "새 비밀번호 정하기",
+    "resetDone": "비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요."
   },
   "Trips": {
     "title": "내 모임",
@@ -74,12 +113,12 @@
     "namePlaceholder": "예: 제주 2박 3일",
     "startDate": "시작일",
     "endDate": "종료일",
-    "optional": "선택",
     "currency": "통화",
     "currencyHint": "만든 뒤에는 바꿀 수 없습니다.",
     "create": "모임 만들기",
     "errors": {
-      "invalid": "이름을 입력하고, 종료일이 시작일보다 빠르지 않은지 확인해 주세요."
+      "invalid": "이름을 입력하고, 종료일이 시작일보다 빠르지 않은지 확인해 주세요.",
+      "rateLimited": "모임을 너무 많이 만들었습니다. 한 시간 뒤에 다시 해 주세요."
     }
   },
   "Join": {
@@ -93,18 +132,20 @@
       "limit_reached": "이 모임은 정원이 가득 찼습니다.",
       "not_found": "초대 링크가 더 이상 유효하지 않습니다. 새 링크를 요청해 주세요.",
       "rate_limited": "시도가 너무 많습니다. 잠시 후 다시 해 주세요."
-    }
+    },
+    "preview": "준비물, 일정, 비용을 함께 정리해요. 가입 없이 바로 참여할 수 있습니다.",
+    "haveAccount": "이미 계정이 있으신가요? 로그인"
   },
   "Recover": {
     "title": "{trip} 이어 쓰기",
-    "intro": "이 기기에서 {nickname}(으)로 계속합니다. 이 링크는 한 번만 쓸 수 있습니다.",
-    "submit": "{nickname}(으)로 계속하기",
+    "intro": "이 기기에서 ‘{nickname}’ 닉네임으로 이어서 씁니다. 이 링크는 한 번만 쓸 수 있습니다.",
+    "submit": "이 기기에서 계속하기",
     "invalidTitle": "링크를 쓸 수 없습니다",
     "invalid": "이미 사용했거나 만료된 링크입니다. 원래 기기에서 새 링크를 만들어 주세요."
   },
   "NoAccess": {
     "title": "초대 링크가 필요합니다",
-    "description": "이 모임의 멤버만 볼 수 있습니다. 모임을 만든 사람에게 초대 링크를 요청해 주세요."
+    "description": "이 모임의 멤버만 볼 수 있습니다. 모임을 만든 사람에게 초대 링크를 요청하거나, 계정으로 참여했다면 로그인해 주세요."
   },
   "Trip": {
     "members": "{count}명",
@@ -113,7 +154,8 @@
       "checklist": "준비물",
       "expenses": "비용",
       "settle": "정산",
-      "group": "모임"
+      "group": "모임",
+      "schedule": "일정"
     },
     "sync": {
       "saved": "모두 저장됨",
@@ -123,9 +165,11 @@
     },
     "ended": {
       "removedTitle": "이 모임에서 나왔습니다",
-      "removed": "모임을 만든 사람이 멤버에서 제외했습니다.",
+      "removed": "다시 참여하려면 초대 링크가 필요합니다.",
       "deletedTitle": "모임이 삭제되었습니다",
-      "deleted": "이 모임은 더 이상 없습니다."
+      "deleted": "이 모임은 더 이상 없습니다.",
+      "signed_outTitle": "다시 로그인해 주세요",
+      "signed_out": "로그인이 끝났습니다. 저장하지 못한 변경은 이 기기에 남아 있다가, 로그인하면 전송됩니다."
     },
     "rejected": {
       "invalid": "변경 내용을 저장하지 못했습니다. 다시 시도해 주세요.",
@@ -134,14 +178,12 @@
       "nickname_taken": "이미 쓰고 있는 닉네임입니다.",
       "limit_reached": "더 이상 추가할 수 없습니다. 한도에 도달했습니다.",
       "split_invalid": "나눈 금액이 합계와 맞지 않습니다.",
-      "member_has_history": "비용 기록이 있는 멤버는 제외할 수 없습니다.",
-      "rate_limited": "요청이 너무 많습니다. 잠시 후 다시 해 주세요.",
-      "dismiss": "알림 닫기"
+      "rate_limited": "요청이 너무 많습니다. 잠시 후 다시 해 주세요."
     }
   },
   "Checklist": {
     "progress": "모두 끝난 항목 {done}/{total}개",
-    "empty": "아직 준비물이 없습니다. 아래에서 첫 항목을 추가해 보세요.",
+    "empty": "아직 준비물이 없습니다. 위에서 첫 항목을 추가해 보세요.",
     "noDate": "날짜 미정",
     "addLabel": "새 항목",
     "addPlaceholder": "예: 여권 챙기기",
@@ -175,11 +217,18 @@
     "aiNotice": "입력한 설명과 모임 이름, 날짜, 인원수가 Anthropic으로 전송됩니다.",
     "preview": "추가할 항목 {count}개",
     "previewEmpty": "추가할 항목을 찾지 못했습니다.",
-    "addSelected": "{count}개 추가"
+    "addSelected": "{count}개 추가",
+    "mineOnly": "내 할 일만",
+    "mineDone": "내가 할 일은 다 끝났습니다.",
+    "doneMembers": "완료",
+    "waitingMembers": "아직",
+    "nobody": "없음",
+    "deleteTitle": "‘{text}’ 항목을 삭제할까요?",
+    "deleteBody": "다른 멤버가 체크한 기록도 함께 지워지며 되돌릴 수 없습니다."
   },
   "Expenses": {
     "total": "총 지출",
-    "empty": "아직 등록된 비용이 없습니다.",
+    "empty": "아직 등록된 비용이 없습니다. 누가 냈는지 적어 두면 정산은 알아서 계산합니다.",
     "add": "비용 추가",
     "paidBy": "{name} 결제",
     "sharedBy": "{count}명이 나눔",
@@ -197,7 +246,6 @@
     "who": "나눌 사람",
     "weightOf": "{name}의 비율",
     "amountOf": "{name}의 금액",
-    "share": "{name} 부담",
     "remaining": "남은 금액 {amount}",
     "over": "{amount} 초과",
     "errors": {
@@ -205,7 +253,15 @@
       "amount": "금액을 올바르게 입력해 주세요.",
       "members": "나눌 사람을 한 명 이상 선택해 주세요.",
       "sum": "나눈 금액의 합이 전체 금액과 같아야 합니다."
-    }
+    },
+    "myShare": "내 부담 {amount}",
+    "noDate": "날짜 없음",
+    "date": "쓴 날짜",
+    "detail": "비용 상세",
+    "shares": "한 사람당 부담",
+    "addedBy": "{name} 등록",
+    "deleteTitle": "‘{label}’ 비용을 삭제할까요?",
+    "deleteBody": "모든 멤버의 정산 금액이 바뀌며 되돌릴 수 없습니다."
   },
   "Settle": {
     "transfersTitle": "남은 송금",
@@ -222,7 +278,14 @@
     "sent": "확인 대기",
     "confirmed": "확인됨",
     "confirm": "받았어요",
-    "undo": "기록 취소"
+    "undo": "기록 취소",
+    "markDone": "완료로 표시",
+    "copySummary": "정산 내용 복사",
+    "summaryTitle": "[{trip}] 남은 송금",
+    "summaryLine": "{from} → {to} {amount}",
+    "spending": "낸 돈 {paid} · 부담할 돈 {share}",
+    "undoTitle": "송금 기록을 취소할까요?",
+    "undoBody": "이 금액이 남은 송금에 다시 나타납니다."
   },
   "Group": {
     "inviteTitle": "초대",
@@ -251,8 +314,17 @@
     "settingsTitle": "모임 설정",
     "deleteTrip": "모임 삭제",
     "deleteTitle": "모임을 삭제할까요?",
-    "deleteBody": "준비물, 비용, 송금 기록이 모두 지워지며 되돌릴 수 없습니다.",
-    "accountTitle": "계정"
+    "deleteBody": "준비물, 일정, 비용, 송금 기록이 모두 지워지며 되돌릴 수 없습니다.",
+    "nudgeTitle": "함께할 사람을 초대하세요",
+    "shareTitle": "{trip}에 초대합니다",
+    "exportTitle": "내려받기",
+    "exportIntro": "비용과 멤버별 부담 금액을 엑셀에서 열 수 있는 파일로 받습니다.",
+    "exportButton": "비용 내려받기 (CSV)",
+    "leaveTitle": "모임 나가기",
+    "leave": "모임 나가기",
+    "leaveConfirm": "이 모임에서 나갈까요?",
+    "leaveBody": "더 이상 이 모임을 볼 수 없게 됩니다. 이미 등록된 비용과 송금 기록은 남습니다.",
+    "activityMore": "더 보기"
   },
   "Activity": {
     "trip_update": "{name} 님이 모임 정보를 바꿨습니다",
@@ -270,7 +342,11 @@
     "expense_delete": "{name} 님이 ‘{subject}’ 비용을 삭제했습니다",
     "payment_record": "{name} 님이 {subject} 송금을 기록했습니다",
     "payment_confirm": "{name} 님이 {subject} 수령을 확인했습니다",
-    "payment_delete": "{name} 님이 {subject} 송금 기록을 취소했습니다"
+    "payment_delete": "{name} 님이 {subject} 송금 기록을 취소했습니다",
+    "member_leave": "{subject} 님이 모임에서 나갔습니다",
+    "plan_add": "{name} 님이 ‘{subject}’ 일정을 추가했습니다",
+    "plan_update": "{name} 님이 ‘{subject}’ 일정을 수정했습니다",
+    "plan_delete": "{name} 님이 ‘{subject}’ 일정을 삭제했습니다"
   },
   "NotFound": {
     "title": "페이지를 찾을 수 없습니다",
@@ -281,5 +357,87 @@
     "title": "화면을 불러오지 못했습니다",
     "description": "잠시 후 다시 시도해 주세요.",
     "retry": "다시 시도"
+  },
+  "Account": {
+    "title": "계정",
+    "deleteTitle": "계정 삭제",
+    "delete": "계정 삭제",
+    "deleteIntro": "{count, plural, =0 {계정을 지우면 참여 중인 모임에서도 나갑니다.} other {계정을 지우면 내가 만든 모임 #개도 멤버 모두에게서 사라집니다.}}",
+    "deleteConfirmTitle": "계정을 삭제할까요?",
+    "deleteBody": "되돌릴 수 없습니다. 다른 사람의 모임에 남은 비용 기록에는 닉네임이 그대로 보입니다. 계속하려면 비밀번호를 입력해 주세요."
+  },
+  "Schedule": {
+    "empty": "아직 일정이 없습니다. 어디에 언제 갈지 적어 보세요.",
+    "count": "일정 {count}개",
+    "add": "일정 추가",
+    "day": "{number}일차",
+    "today": "오늘",
+    "addToDay": "+ 이 날 일정 추가",
+    "noTime": "종일",
+    "openMap": "지도에서 보기, 새 창",
+    "edit": "{title} 수정",
+    "addTitle": "일정 추가",
+    "editTitle": "일정 수정",
+    "title": "무엇을 하나요?",
+    "titlePlaceholder": "예: 렌터카 인수",
+    "date": "날짜",
+    "time": "시간",
+    "place": "장소",
+    "placePlaceholder": "예: 제주공항",
+    "note": "메모",
+    "deleteTitle": "‘{title}’ 일정을 삭제할까요?",
+    "deleteBody": "모든 멤버의 화면에서 사라지며 되돌릴 수 없습니다."
+  },
+  "Export": {
+    "date": "날짜",
+    "label": "내용",
+    "payer": "결제한 사람",
+    "amount": "금액 ({currency})",
+    "share": "{name} 부담"
+  },
+  "Privacy": {
+    "title": "저장하는 정보",
+    "intro": "이 서비스가 어떤 정보를 어디에 저장하는지 정리했습니다. 광고나 방문 분석 도구는 쓰지 않습니다.",
+    "account": {
+      "title": "계정을 만든 사람",
+      "body": "이름, 이메일, 암호화한 비밀번호를 저장합니다. 로그인 상태를 관리하기 위해 접속한 IP 주소와 브라우저 종류를 로그인이 끝날 때까지 보관합니다."
+    },
+    "guest": {
+      "title": "링크로 참여한 사람",
+      "body": "닉네임만 저장합니다. 같은 사람인지 알아보기 위해 이 브라우저에 쿠키를 하나 둡니다."
+    },
+    "trip": {
+      "title": "모임에 적은 내용",
+      "body": "준비물, 일정, 비용, 송금 기록과 최근 활동은 그 모임의 멤버만 볼 수 있습니다. 초대 링크를 가진 사람은 모임 이름을 볼 수 있고 참여할 수 있습니다."
+    },
+    "browser": {
+      "title": "이 기기에 남는 것",
+      "body": "로그인 또는 참여 쿠키, 고른 언어, 연결이 끊겨 아직 보내지 못한 변경을 이 기기에 보관합니다."
+    },
+    "ai": {
+      "title": "AI 초안",
+      "body": "준비물 AI 초안을 요청할 때만, 입력한 설명과 모임 이름, 날짜, 인원수가 Anthropic으로 전송됩니다. 요청하지 않으면 아무것도 보내지 않습니다."
+    },
+    "erase": {
+      "title": "지우는 방법",
+      "body": "모임을 만든 사람은 모임을, 계정이 있는 사람은 계정 화면에서 계정을 지울 수 있습니다. 지운 내용은 매일 만드는 백업에 일정 기간 남아 있다가 함께 사라집니다."
+    }
+  },
+  "Install": {
+    "button": "앱으로 설치",
+    "title": "앱으로 설치",
+    "intro": "홈 화면이나 바탕화면에 두고 앱처럼 바로 엽니다.",
+    "insecure": "지금 주소는 http로 시작해서 브라우저가 설치를 허용하지 않습니다. 운영하는 사람에게 https 주소를 받아 다시 열어 주세요.",
+    "other": "브라우저 메뉴에서 ‘앱 설치’, ‘홈 화면에 추가’ 또는 ‘Dock에 추가’를 찾아 누르세요. 메뉴가 없으면 Chrome, Edge, Safari에서 다시 열어 보세요.",
+    "ios": {
+      "share": "브라우저의 공유 버튼을 누릅니다.",
+      "add": "‘홈 화면에 추가’를 누릅니다.",
+      "open": "홈 화면의 Listify를 엽니다. 계정이 있으면 한 번 더 로그인합니다.",
+      "guest": "링크로 참여했다면 먼저 모임 탭에서 ‘이어 쓰기 링크’를 만들어 복사하고, 설치한 앱의 첫 화면에 붙여넣으세요. 아이폰은 앱과 브라우저의 로그인을 따로 보관합니다."
+    },
+    "openLink": "받은 링크로 열기",
+    "openLinkHint": "초대 링크나 이어 쓰기 링크를 붙여넣으세요.",
+    "openLinkInvalid": "이 서비스의 초대 링크나 이어 쓰기 링크가 아닙니다.",
+    "openLinkSubmit": "열기"
   }
 }

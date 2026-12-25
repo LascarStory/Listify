@@ -40,8 +40,35 @@
     overflow-wrap: anywhere;
   }
 
+  /* The page behind an open dialog stays where it is. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      animation: dialog-in 160ms ease-out;
+    }
+    dialog[open]::backdrop {
+      animation: backdrop-in 160ms ease-out;
+    }
+  }
+
   :focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 3px;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
   }
 }
