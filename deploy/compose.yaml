@@ -1,0 +1,82 @@
+# Listify on one machine: the app, its database, and a nightly backup.
+# Copy .env.example to .env in this folder, fill it in, then: docker compose up -d
+# The project name comes from COMPOSE_PROJECT_NAME in .env, so that this file also
+# works with the older docker-compose 1.x that some NAS models ship.
+
+services:
+  app:
+    image: ${LISTIFY_IMAGE:-ghcr.io/lascarstory/listify:latest}
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://listify:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/listify
+      APP_URL: ${APP_URL:?set APP_URL in .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      SIGNUP: ${SIGNUP:-open}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-x-forwarded-for}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "${LISTIFY_BIND:-0.0.0.0}:${LISTIFY_PORT:-3000}:3000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # A runaway or abused app cannot take the whole machine down with it.
+    mem_limit: 768m
+    pids_limit: 256
+    # Live updates are kept in this one process: do not run a second copy.
+    deploy:
+      replicas: 1
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: listify
+      POSTGRES_DB: listify
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    volumes:
+      - ${DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U listify -d listify"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Writes one compressed dump a day and keeps the last BACKUP_KEEP_DAYS days.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    # Waits for the app, which creates the tables, so the first dump is not empty.
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: listify
+      PGDATABASE: listify
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ${DATA_DIR:-./data}/backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+
+  # Optional: reach the app from the internet without opening a port on the router.
+  # Start with: docker compose --profile tunnel up -d
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
